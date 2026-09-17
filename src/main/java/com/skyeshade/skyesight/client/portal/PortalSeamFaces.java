@@ -14,9 +14,25 @@ public final class PortalSeamFaces {
     private static volatile List<PortalRegionDefinition> regions=List.of();
     public static void update(List<PortalRegionDefinition> definitions) { regions=List.copyOf(definitions); }
     public static boolean preserve(BlockGetter view,BlockPos block,Direction face) {
-        if(face.getAxis()!=Direction.Axis.Y || regions.isEmpty())return false;
         ResourceKey<Level> dimension=view instanceof Level level?level.dimension():view instanceof Dimension d?d.skyesight$dimension():null;
-        if(dimension==null)return false;
+        if(dimension==null || !onSeam(dimension,block,face))return false;
+        // Only after the geometry says this is a seam face is a world lookup worth doing.
+        var neighbour=block.relative(face);
+        return neighbour.getY()<view.getMinBuildHeight() || neighbour.getY()>=view.getMaxBuildHeight()
+                || !view.getBlockState(neighbour).isSolidRender(view,neighbour);
+    }
+    /**
+     * The same rule without a world, for callers that already know the neighbour. A seam only supplies the
+     * adjacent space when this world has none of its own there: at a dimension's own build-height boundary
+     * the neighbour cell cannot exist, so the face is always kept, while a region placed mid-world still
+     * lets a real solid neighbour occlude. Without that, a region would make every block along its plane
+     * render an interior face.
+     */
+    public static boolean preserve(ResourceKey<Level> dimension,BlockPos block,Direction face,boolean sameWorldOccluder) {
+        return !sameWorldOccluder && onSeam(dimension,block,face);
+    }
+    private static boolean onSeam(ResourceKey<Level> dimension,BlockPos block,Direction face) {
+        if(face.getAxis()!=Direction.Axis.Y || regions.isEmpty())return false;
         for(var d:regions)if(d.source().dimension().equals(dimension) && touches(d,block,face))return true;
         return false;
     }

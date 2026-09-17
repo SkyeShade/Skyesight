@@ -38,6 +38,28 @@ base {
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// ---------------------------------------------------------------------------
+// MinecraftDevBridge: a development-only runtime automation harness.
+//
+// It must never become a dependency of the published mod, so the integration is
+// deliberately confined to three places that all disappear from a release build:
+//   * the jar is declared on 'localRuntime', which feeds runtimeClasspath but is
+//     not part of apiElements/runtimeElements, so it is neither published nor
+//     eligible for Jar-in-Jar,
+//   * the Skyesight actions that compile against the bridge API live in their own
+//     'devbridge' source set, which the 'jar' task does not include, and
+//   * the whole block is skipped when the jar is absent, so a checkout without a
+//     built MCDevBridge next door still compiles, tests, builds and runs.
+// Override the location with -PminecraftDevBridge.jar=/path/to/mcdevbridge.jar.
+// ---------------------------------------------------------------------------
+def devBridgeJar = file(providers.gradleProperty('minecraftDevBridge.jar')
+        .getOrElse("${projectDir}/../MCDevBridge/build/libs/mcdevbridge-1.0.0.jar"))
+def devBridgeAvailable = devBridgeJar.isFile()
+
+sourceSets {
+    devbridge
+}
+
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
@@ -58,6 +80,22 @@ neoForge {
 
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+
+            // MinecraftDevBridge opt-in gate. The bridge stays completely inert unless this is true,
+            // so a plain `gradlew runClient` remains bridge-free; `bridge client start` passes
+            // -PminecraftDevBridge.enabled=true for automation sessions.
+            systemProperty 'minecraftDevBridge.enabled',
+                    providers.gradleProperty('minecraftDevBridge.enabled').getOrElse('false')
+            // Optional override of the bridge's external artifact directory. Left unset, artifacts land in
+            // %LOCALAPPDATA%\MinecraftDevBridge, i.e. never inside this repository.
+            def bridgeWorkDir = providers.gradleProperty('minecraftDevBridge.workDir').getOrElse('')
+            if (!bridgeWorkDir.isEmpty()) {
+                systemProperty 'minecraftDevBridge.workDir', bridgeWorkDir
+            }
+            // The MDK default window (854x480) is smaller than the bridge's 1280x720 screenshot bound,
+            // which would silently return un-downscaled captures. Launch larger so the bound applies.
+            programArguments.addAll '--width', providers.gradleProperty('minecraftDevBridge.windowWidth').getOrElse('1600')
+            programArguments.addAll '--height', providers.gradleProperty('minecraftDevBridge.windowHeight').getOrElse('900')
         }
 
         server {
@@ -106,6 +144,9 @@ neoForge {
         // multi mod projects should define one per mod
         "${mod_id}" {
             sourceSet(sourceSets.main)
+            // Dev-only: lets FML scan the bridge action registrations as part of this mod.
+            // Absent from the published jar because the 'jar' task only packs sourceSets.main.
+            if (devBridgeAvailable) sourceSet(sourceSets.devbridge)
         }
     }
 }
@@ -212,3 +253,18 @@ tasks.named('test', Test) {
 }
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
 sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+
+// Development-only MinecraftDevBridge wiring. Mirrors the test source set's classpath convention above.
+// 'localRuntime' is the deliberate choice over 'runtimeOnly': runtimeClasspath extends it, so the dev
+// client sees the bridge, but it is absent from apiElements/runtimeElements and therefore never
+// published, never a transitive dependency, and never a Jar-in-Jar candidate. Skipping the block when
+// the jar is missing keeps a bridge-less checkout building and running unchanged.
+if (devBridgeAvailable) {
+    sourceSets.devbridge.compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+    sourceSets.devbridge.runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    dependencies {
+        devbridgeCompileOnly files(devBridgeJar)
+        localRuntime files(devBridgeJar)
+        localRuntime files(sourceSets.devbridge.output)
+    }
+}

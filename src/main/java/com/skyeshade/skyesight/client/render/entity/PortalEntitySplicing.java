@@ -37,6 +37,7 @@ import java.util.*;
  */
 @EventBusSubscriber(modid = Skyesight.MODID, value = Dist.CLIENT)
 public final class PortalEntitySplicing {
+    private static final double SPLICE_REACH = 128;
     private static boolean drawing;
 
     /** Local identity is never rendered from a delayed network sample, including stale old-dimension samples. */
@@ -72,21 +73,40 @@ public final class PortalEntitySplicing {
         return new Vec3(Mth.lerp(tick, e.xOld, e.getX()), Mth.lerp(tick, e.yOld, e.getY()), Mth.lerp(tick, e.zOld, e.getZ()));
     }
 
+    /**
+     * Arms, tools, capes and wings extend beyond the collision box. This is only a broad phase; actual
+     * vertices are cut against the aperture, never enlarged.
+     */
+    static AABB featureBounds(Entity e, float tick) {
+        Vec3 p = position(e, tick);
+        double reach = e instanceof LivingEntity living ? 1.5 * living.getScale() : .25;
+        return e.getBoundingBox().move(p.subtract(e.position())).inflate(reach);
+    }
+
     public static Split intersection(Entity e, float tick, SkyesightPortalRaycast.Link link) {
         if (e.isRemoved() || e.isSpectator() || e.isPassenger() || e.isVehicle()) return null;
         Vec3 p = position(e, tick);
-        // Arms, tools, capes and wings extend beyond the collision box. This is only a
-        // broad phase; actual vertices are cut against the aperture, never enlarged.
-        double reach = e instanceof LivingEntity living ? 1.5 * living.getScale() : .25;
-        AABB bounds = e.getBoundingBox().move(p.subtract(e.position())).inflate(reach);
+        AABB bounds = featureBounds(e, tick);
         AABB local = PortalCollisionMath.map(bounds, v -> PortalTraversalMath.local(link.source(), v));
         if (local.minZ >= -1e-6 || local.maxZ <= 1e-6 || !overlapsAperture(link, local)) return null;
-        int side = PortalTraversalMath.local(link.source(), p).z >= 0 ? 1 : -1;
+        // Which side an entity belongs to decides which half stays in this world and which is drawn
+        // through the portal. A finite aperture is one an entity stands beside, so its position is a good
+        // proxy. A region plane is one an entity stands *on*: feet past the plane, body short of it, which
+        // makes the feet the wrong side and hides both halves. The eye is the same choice the region
+        // collision path already makes for exactly this reason.
+        Vec3 owner = link.aperture() instanceof PortalRegionAperture ? p.add(0, e.getEyeHeight(), 0) : p;
+        int side = PortalTraversalMath.local(link.source(), owner).z >= 0 ? 1 : -1;
         if (!link.sidedness().allows(side)) return null;
         return new Split(e, link, p, side);
     }
 
     static boolean overlapsAperture(SkyesightPortalRaycast.Link link, AABB local) {
+        // A region opening is its strip set, not the endpoint rectangle: that endpoint is only a 64x64
+        // stand-in centred on the region origin, so the rectangle fallback would both miss entities far
+        // along the plane and invent an opening where the shape has none.
+        if (link.aperture() instanceof PortalRegionAperture region)
+            return !region.definition().shape()
+                    .intersecting(local.minX, local.minY, local.maxX, local.maxY).isEmpty();
         var shape = link.aperture() instanceof PortalAperture.Bound b ? b.shape() : PortalAperture.RECTANGLE;
         double w = link.source().width(), h = link.source().height();
         return shape.rectangles().stream().anyMatch(r -> local.maxX > -w / 2 + r.left() * w
@@ -108,7 +128,8 @@ public final class PortalEntitySplicing {
         for (var link : TraversalPortalClient.interactionLinks(renderLevel.dimension())) {
             var split = intersection(entity, tick, link);
             if (split == null) continue;
-            var removedRegions = aperturePlanes(link, -split.side, dispatcher.camera, pose);
+            var removedRegions = aperturePlanes(link, -split.side, dispatcher.camera.getPosition(), pose,
+                    localBounds(entity, tick, link.source()));
             drawing = true;
             try (var clipped = EntityClipContext.regions(output, removedRegions, false)) {
                 dispatcher.render(entity, x, y, z, yaw, tick, pose, clipped.buffers(), light);
@@ -134,20 +155,74 @@ public final class PortalEntitySplicing {
                 (float) (normal.dot(camera.subtract(endpoint.center())) + offset)));
     }
 
-    private static List<List<Vector4f>> aperturePlanes(SkyesightPortalRaycast.Link reverse, int side, Camera camera, PoseStack pose) {
+    /** One opening: the portal plane plus the four local U/V bounds that close it into a convex region. */
+    private static List<Vector4f> opening(PortalEndpoint endpoint, int side, Vec3 eye, PoseStack pose,
+                                          double left, double right, double bottom, double top) {
+        var vertices = pose.last().pose();
+        return List.of(plane(endpoint, side, eye, vertices),
+                localPlane(endpoint, new Vec3(1, 0, 0), -left, eye, vertices),
+                localPlane(endpoint, new Vec3(-1, 0, 0), right, eye, vertices),
+                localPlane(endpoint, new Vec3(0, 1, 0), -bottom, eye, vertices),
+                localPlane(endpoint, new Vec3(0, -1, 0), top, eye, vertices));
+    }
+
+    /**
+     * @param localBounds entity feature bounds in {@code reverse.source()} local coordinates, used to pick
+     *                    which region strips can matter; ignored for finite apertures.
+     */
+    static List<List<Vector4f>> aperturePlanes(SkyesightPortalRaycast.Link reverse, int side, Vec3 camera,
+                                               PoseStack pose, AABB localBounds) {
         var endpoint = reverse.source();
+        var regions = new ArrayList<List<Vector4f>>();
+        if (reverse.aperture() instanceof PortalRegionAperture region) {
+            // Region strips are already expressed in the local U/V of the endpoint, so each strip closes
+            // into exactly the same five half-spaces a finite aperture rectangle does. Only the strips this
+            // entity can touch are consulted, through the same indexed lookup collision uses, so the cost
+            // does not grow with region length.
+            if (localBounds == null) return regions;
+            for (var strip : region.definition().shape()
+                    .intersecting(localBounds.minX, localBounds.minY, localBounds.maxX, localBounds.maxY))
+                regions.add(opening(endpoint, side, camera, pose,
+                        strip.minU(), strip.maxU(), strip.minV(), strip.maxV()));
+            return regions;
+        }
         var shape = reverse.aperture() instanceof PortalAperture.Bound b ? b.shape() : PortalAperture.RECTANGLE;
         double w = endpoint.width(), h = endpoint.height();
-        var regions = new ArrayList<List<Vector4f>>();
-        for (var rect : shape.rectangles()) {
-            double left = -w / 2 + rect.left() * w, right = -w / 2 + rect.right() * w, top = h / 2 - rect.top() * h, bottom = h / 2 - rect.bottom() * h;
-            regions.add(List.of(plane(endpoint, side, camera.getPosition(), pose.last().pose()),
-                    localPlane(endpoint, new Vec3(1, 0, 0), -left, camera.getPosition(), pose.last().pose()),
-                    localPlane(endpoint, new Vec3(-1, 0, 0), right, camera.getPosition(), pose.last().pose()),
-                    localPlane(endpoint, new Vec3(0, 1, 0), -bottom, camera.getPosition(), pose.last().pose()),
-                    localPlane(endpoint, new Vec3(0, -1, 0), top, camera.getPosition(), pose.last().pose())));
-        }
+        for (var rect : shape.rectangles())
+            regions.add(opening(endpoint, side, camera, pose,
+                    -w / 2 + rect.left() * w, -w / 2 + rect.right() * w,
+                    h / 2 - rect.bottom() * h, h / 2 - rect.top() * h));
         return regions;
+    }
+
+    /** Entity feature bounds expressed in the local frame of one endpoint. */
+    private static AABB localBounds(Entity e, float tick, PortalEndpoint endpoint) {
+        return PortalCollisionMath.map(featureBounds(e, tick), v -> PortalTraversalMath.local(endpoint, v));
+    }
+
+    /**
+     * The link pointing back into the world being rendered. A finite pair derives it from the traversal
+     * pair id; the two directions of a region are independent views, and every region link already names
+     * its opposite view as the id of its target endpoint.
+     */
+    private static SkyesightPortalRaycast.Link forwardLink(SkyesightPortalRaycast.Link reverse) {
+        ResourceLocation id = reverse.aperture() instanceof PortalRegionAperture
+                ? ResourceLocation.tryParse(reverse.target().id())
+                : SkyesightTraversalPayload.pairedPortalId(reverse.id());
+        if (id == null) return null;
+        for (var link : TraversalPortalClient.interactionLinks(reverse.target().dimension()))
+            if (link.id().equals(id)) return link;
+        return null;
+    }
+
+    /**
+     * Finite portals are bounded by distance to the aperture itself. A region plane is unbounded along
+     * U/V, so only perpendicular distance can bound the work; the reach is the same either way.
+     */
+    private static boolean withinSpliceReach(SkyesightPortalRaycast.Link link, Vec3 camera) {
+        if (link.aperture() instanceof PortalRegionAperture)
+            return java.lang.Math.abs(PortalTraversalMath.local(link.source(), camera).z) <= SPLICE_REACH;
+        return camera.distanceToSqr(link.source().center()) <= SPLICE_REACH * SPLICE_REACH;
     }
 
     @SubscribeEvent
@@ -172,7 +247,7 @@ public final class PortalEntitySplicing {
         var buffer = mc.renderBuffers().bufferSource();
         Set<UUID> rendered = new HashSet<>();
         for (var reverse : TraversalPortalClient.splicingLinks(destination.dimension())) {
-            if (camera.getPosition().distanceToSqr(reverse.source().center()) > 128 * 128) continue;
+            if (!withinSpliceReach(reverse, camera.getPosition())) continue;
             var candidates = new LinkedHashMap<UUID, Entity>();
             var world = SkyesightVisualWorldManager.get(reverse.id());
             if (world != null && world.environmentReady()) for (var snapshot : world.entityStore().entities()) {
@@ -192,8 +267,7 @@ public final class PortalEntitySplicing {
                 if (mc.player.level().dimension().equals(reverse.target().dimension())) candidates.put(mc.player.getUUID(), mc.player);
             }
             // Recover the actual source direction, including its independently defined aperture.
-            var forward = TraversalPortalClient.interactionLinks(reverse.target().dimension()).stream()
-                    .filter(l -> l.id().equals(SkyesightTraversalPayload.pairedPortalId(reverse.id()))).findFirst().orElse(null);
+            var forward = forwardLink(reverse);
             if (forward == null) continue;
             for (Entity entity : candidates.values()) {
                 if (entity.isRemoved() || rendered.contains(entity.getUUID())) continue;
@@ -206,7 +280,12 @@ public final class PortalEntitySplicing {
                 if (split == null) continue;
                 Vec3 target = PortalTraversalMath.position(forward.source(), forward.target(), split.position);
                 var rotation = PortalTraversalMath.rotation(forward.source().rotation(), forward.target().rotation());
-                var regions = aperturePlanes(reverse, split.side, camera, pose);
+                // The clip planes live on the endpoint in the world being drawn, so the entity bounds must
+                // be carried through the portal transform before being expressed locally there.
+                var regions = aperturePlanes(reverse, split.side, camera.getPosition(), pose,
+                        PortalCollisionMath.map(
+                                PortalCollisionMath.transform(featureBounds(entity, tick), forward.source(), forward.target()),
+                                v -> PortalTraversalMath.local(reverse.source(), v)));
                 // Only actual geometry inside the aperture survives; feature bounds are broad-phase only.
                 var accessor = (EntityRenderDispatcherAccessor) dispatcher;
                 boolean shadow = accessor.skyesight$getShouldRenderShadow();

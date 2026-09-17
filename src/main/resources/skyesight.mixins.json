@@ -30,7 +30,7 @@
     "common.SynchedEntityDataAccessor",
     "common.WalkAnimationStateAccessor",
     "server.ServerLevelBlockEventMixin",
-    "server.ServerLevelBlockUpdateMixin",
+    "common.LevelPortalBlockUpdateMixin",
     "server.ServerLevelParticlesMixin",
     "server.chunk.ChunkMapEntityTrackerAccessor",
     "server.chunk.TrackedEntityAccessor",

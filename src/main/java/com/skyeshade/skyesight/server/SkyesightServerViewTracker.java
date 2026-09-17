@@ -53,6 +53,11 @@ public final class SkyesightServerViewTracker {
         if(watch!=null) watch.chunks().add(chunk);
     }
 
+    /** Fast rejection for the block-update hook, which runs on every server block change. */
+    public static boolean isEmpty() {
+        return WATCHES.isEmpty();
+    }
+
     public static ViewWatch getWatch(ServerPlayer player, ResourceLocation viewId) {
         Map<ResourceLocation, ViewWatch> playerWatches = WATCHES.get(player.getUUID());
 

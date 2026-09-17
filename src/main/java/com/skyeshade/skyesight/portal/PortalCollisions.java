@@ -56,8 +56,9 @@ public final class PortalCollisions {
         for (Link link : links) {
             if (!PortalCollisionMath.supported(link.source()) || !PortalCollisionMath.supported(link.target()))
                 continue;
+            boolean region = link.aperture() instanceof PortalRegionAperture;
             AABB local = PortalCollisionMath.map(query, p -> PortalTraversalMath.local(link.source(), p));
-            if (local.minZ > 1e-6 || local.maxZ < -1e-6 || (!(link.aperture() instanceof PortalRegionAperture) && !PortalAperture.fits(link, entity.getBoundingBox())))
+            if (local.minZ > 1e-6 || local.maxZ < -1e-6 || (!region && !PortalAperture.fits(link, entity.getBoundingBox())))
                 continue;
             // Only server-defined gameplay apertures enter this path.
             Level destination = source instanceof ServerLevel server ? server.getServer().getLevel(link.target().dimension()) : client.destination(link);
@@ -65,18 +66,24 @@ public final class PortalCollisions {
             if (destination == null || !loaded(destination, mapped)) continue;
             if (source instanceof ServerLevel from && destination instanceof ServerLevel to && !entity.canChangeDimensions(from, to))
                 continue;
-                        var reverseLinks = destination instanceof ServerLevel ? TraversalPortalManager.links(destination.dimension()) : client.links(destination);
-            Link reverse = null;
-            for(var candidate : reverseLinks) if(candidate.id().equals(SkyesightTraversalPayload.pairedPortalId(link.id()))) { reverse=candidate; break; }
-            if (!(link.aperture() instanceof PortalRegionAperture) && (reverse == null || !PortalAperture.fits(reverse, PortalCollisionMath.transform(entity.getBoundingBox(), link.source(), link.target()))))
-                continue;
-            boolean region=link.aperture() instanceof PortalRegionAperture; Vec3 owner=region && entity instanceof net.minecraft.world.entity.player.Player ? entity.getEyePosition() : reference; double z = PortalTraversalMath.local(link.source(), owner).z;
+            // A finite portal must also fit the paired exit aperture. A region has no paired finite
+            // aperture, so the destination link list is not built at all on that path: it is rebuilt per
+            // call, and collision runs several times per entity per tick.
+            if (!region) {
+                var reverseLinks = destination instanceof ServerLevel ? TraversalPortalManager.links(destination.dimension()) : client.links(destination);
+                var pairedId = SkyesightTraversalPayload.pairedPortalId(link.id());
+                Link reverse = null;
+                for (var candidate : reverseLinks) if (candidate.id().equals(pairedId)) { reverse = candidate; break; }
+                if (reverse == null || !PortalAperture.fits(reverse, PortalCollisionMath.transform(entity.getBoundingBox(), link.source(), link.target())))
+                    continue;
+            }
+            Vec3 owner = region && entity instanceof net.minecraft.world.entity.player.Player ? entity.getEyePosition() : reference; double z = PortalTraversalMath.local(link.source(), owner).z;
             Side previous = SIDES.get().get(entity);
             boolean same = previous != null && previous.dimension.equals(source.dimension()) && previous.portal.equals(link.id()) && previous.revision == link.revision();
             int sign = same && Math.abs(z) < (region ? 1e-7 : entity.getBbWidth() / 2 + .02) ? previous.sign : z >= 0 ? 1 : -1;
             if (!link.sidedness().allows(sign)) continue;
             SIDES.get().put(entity, new Side(source.dimension(), link.id(), link.revision(), sign));
-            var half = link.aperture() instanceof PortalRegionAperture r ? r.half(query,sign) : PortalCollisionMath.apertureHalf(link, sign, 32); if(half.isEmpty()) continue;
+            var half = region ? ((PortalRegionAperture) link.aperture()).half(query, sign) : PortalCollisionMath.apertureHalf(link, sign, 32); if(half.isEmpty()) continue;
             List<VoxelShape> combined = new ArrayList<>();
             for (VoxelShape shape : result) {
                 var clipped = Shapes.joinUnoptimized(shape, half, BooleanOp.ONLY_FIRST);

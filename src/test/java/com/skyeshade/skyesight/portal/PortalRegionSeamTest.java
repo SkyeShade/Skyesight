@@ -58,6 +58,27 @@ class PortalRegionSeamTest {
         assertFalse(shape.contains(-19184,0));
         assertFalse(shape.contains(-19200,8));
     }
+    @Test void seamFacePreservedOnlyWhenThisWorldHasNoOccluderAcrossThePlane() {
+        PortalSeamFaces.update(List.of(region(-64)));
+        try {
+            // Both faces meeting at the plane are kept when this world has nothing across it, which is
+            // always the case at a dimension's own build-height boundary.
+            assertTrue(PortalSeamFaces.preserve(Level.OVERWORLD, new BlockPos(0, -64, 0), Direction.DOWN, false));
+            assertTrue(PortalSeamFaces.preserve(Level.OVERWORLD, new BlockPos(0, -65, 0), Direction.UP, false));
+            // A region placed mid-world must not un-cull against a real solid neighbour of its own world.
+            assertFalse(PortalSeamFaces.preserve(Level.OVERWORLD, new BlockPos(0, -65, 0), Direction.UP, true));
+            assertFalse(PortalSeamFaces.preserve(Level.OVERWORLD, new BlockPos(0, -64, 0), Direction.DOWN, true));
+            // Faces that do not touch the plane, wrong axis, or another dimension are never forced on.
+            assertFalse(PortalSeamFaces.preserve(Level.OVERWORLD, new BlockPos(0, -66, 0), Direction.UP, false));
+            assertFalse(PortalSeamFaces.preserve(Level.OVERWORLD, new BlockPos(0, -65, 0), Direction.NORTH, false));
+            assertFalse(PortalSeamFaces.preserve(Level.NETHER, new BlockPos(0, -65, 0), Direction.UP, false));
+            // Outside the shape's U/V footprint the seam owns nothing, so ordinary culling applies.
+            assertFalse(PortalSeamFaces.preserve(Level.OVERWORLD, new BlockPos(0, -65, 21), Direction.UP, false));
+        } finally {
+            PortalSeamFaces.update(List.of());
+        }
+    }
+
     @Test void sourceSolidBehindBoundaryDoesNotStealRemoteFaceHit() {
         var d=region(-64);var link=PortalRegionAperture.link(d,d.id(),7);
         var access=new SkyesightPortalRaycast.WorldAccess() {
