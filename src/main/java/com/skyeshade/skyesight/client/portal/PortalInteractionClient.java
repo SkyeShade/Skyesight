@@ -142,7 +142,10 @@ public final class PortalInteractionClient {
             }
 
             public HitResult nearestHit(ResourceKey<Level> dimension, Vec3 from, Vec3 to) {
-                HitResult nearest = current.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+                return nearestHit(dimension,from,to,null,0);
+            }
+            public HitResult nearestHit(ResourceKey<Level> dimension, Vec3 from, Vec3 to,SkyesightPortalRaycast.Link entry,int side) {
+                HitResult nearest = com.skyeshade.skyesight.portal.PortalBlockRaycast.clip(current,from,to,mc.player,entry,side);
                 double distance = from.distanceToSqr(nearest.getLocation());
                 var candidates = new ArrayList<>(current.getEntities(mc.player, new AABB(from, to).inflate(1), e -> e.isPickable() && !e.isSpectator()));
                 for (var link : links) {

@@ -37,6 +37,7 @@ public final class SkyesightServerEntitySnapshotSender {
             SkyesightServerViewTracker.ViewWatch watch,
             ServerLevel level
     ) {
+        if (!SkyesightServerChunkLoader.coreReady(receivingPlayer, watch.viewId())) return;
         updatePortalEntityPoolTracker(receivingPlayer, watch, level);
         if (crossDimSnapshotDisabled(watch, level)) {
             return;
@@ -99,6 +100,8 @@ public final class SkyesightServerEntitySnapshotSender {
     // Terrain demand and entity visibility have different radii. Both the periodic sender
     // and immediate chunk-response sender must produce the same authoritative roster.
     static int snapshotRadius(SkyesightServerViewTracker.ViewWatch watch) {
+        var region=com.skyeshade.skyesight.server.portal.PortalRegionManager.forView(watch.viewId());
+        if(region!=null)return region.entityRadiusChunks();
         RegisteredPortalView view = SkyesightPortalApi.getPortal(watch.viewId().toString());
         return view != null && view.target().dimension().equals(watch.dimension())
                 ? view.renderSettings().entityChunkRadius() : watch.radius();

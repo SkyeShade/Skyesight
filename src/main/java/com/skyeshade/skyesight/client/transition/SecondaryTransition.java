@@ -297,6 +297,8 @@ public final class SecondaryTransition implements SkyesightTransition {
         var center = new ChunkPos(BlockPos.containing(original.view().camera().getPosition()));
         if (!transition.validView.getAsBoolean() || !original.options().terrain()
                 || SecondaryCollisionView.received(original.level(), center.x, center.z) == null) return;
+        for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++)
+            if(SecondaryCollisionView.received(original.level(),center.x+x,center.z+z)==null) return;
         if ((original.visualWorld() != null ? original.visualWorld().visibleChunkCount() == 0
                 : !SecondarySodiumTerrainPass.hasRenderedTerrain(original.context(), original.level()))
                 && !emptyRegionView(original.viewId(), original.level(), original.view().camera(), original.view().frustum())) return;
@@ -311,7 +313,7 @@ public final class SecondaryTransition implements SkyesightTransition {
         var region = com.skyeshade.skyesight.client.portal.PortalRegionClient.definition(id);
         if (region == null) return false;
         var center = new ChunkPos(BlockPos.containing(camera.getPosition()));
-        int radius = region.renderRadiusChunks();
+        int radius = Math.min(1, region.renderRadiusChunks());
         for (int x = center.x-radius; x <= center.x+radius; x++) for (int z = center.z-radius; z <= center.z+radius; z++) {
             if (!frustum.isVisible(new AABB(x*16.0, level.getMinBuildHeight(), z*16.0,
                     x*16.0+16, level.getMaxBuildHeight(), z*16.0+16))) continue;

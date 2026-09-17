@@ -211,7 +211,7 @@ public final class CrossDimPortalViewUpdater {
                 endpoint.center(),
                 endpoint.rotation(),
                 PortalRegionClient.renderWidth(endpoint),
-                PortalRegionClient.renderHeight(endpoint)
+                PortalRegionClient.renderHeight(endpoint), PortalRegionClient.exactSeam(endpoint)
         );
     }
 

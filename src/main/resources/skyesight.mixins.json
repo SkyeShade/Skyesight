@@ -4,6 +4,7 @@
   "plugin": "com.skyeshade.skyesight.mixin.SkyesightMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "common.PortalSeamBlockPlacementMixin",
     "common.ItemEntityAnimationAccessor",
     "server.PortalDestroyProgressMixin",
     "common.EntityPortalCollisionMixin",
@@ -44,6 +45,10 @@
     "server.spawn.ServerChunkCachePortalSimulationMixin"
   ],
   "client": [
+    "client.PortalSeamFaceMixin",
+    "client.PortalSeamRenderRegionMixin",
+    "client.sodium.PortalSeamLevelSliceMixin",
+    "client.sodium.PortalSeamOcclusionMixin",
     "client.ModelPartCapPolicyMixin",
     "client.PlayerModelCapPolicyMixin",
     "client.LivingEntityCapLayerMixin",

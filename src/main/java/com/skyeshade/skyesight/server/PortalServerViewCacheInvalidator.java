@@ -35,11 +35,20 @@ public final class PortalServerViewCacheInvalidator {
         }
         ResourceLocation viewId = view.id();
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        if (server == null) return;
+        if (server == null || server.isStopped()) return;
         if (!server.isSameThread()) {
-            server.execute(() -> invalidate(oldView, newView, reason, cachePolicy));
+            // execute() may run inline after shutdown. Never recursively redispatch the listener.
+            server.execute(() -> {
+                if (!server.isStopped() && server.isSameThread())
+                    invalidateOnServer(server, viewId, view, newView, cachePolicy);
+            });
             return;
         }
+        invalidateOnServer(server, viewId, view, newView, cachePolicy);
+    }
+
+    private static void invalidateOnServer(MinecraftServer server, ResourceLocation viewId,
+            RegisteredPortalView view, RegisteredPortalView newView, PortalCachePolicy cachePolicy) {
         var current = SkyesightPortalRegistry.get(viewId);
         if (current != null && current.generation() != view.generation()
                 && (newView == null || current.generation() != newView.generation())) return;

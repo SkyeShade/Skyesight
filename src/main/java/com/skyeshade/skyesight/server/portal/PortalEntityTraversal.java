@@ -45,7 +45,7 @@ public final class PortalEntityTraversal {
     private static final Map<Entity, PortalEndpoint> EXIT_GUARDS = new WeakHashMap<>();
     private PortalEntityTraversal() {}
     private static List<Link> links(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
-        var result=new ArrayList<>(TraversalPortalManager.links(dimension)); result.addAll(PortalRegionManager.links(dimension));return result;
+        return TraversalPortalManager.links(dimension);
     }
     private static boolean eligible(Entity entity) {
         return entity.level() instanceof ServerLevel && !(entity instanceof ServerPlayer)

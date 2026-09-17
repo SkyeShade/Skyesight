@@ -7,5 +7,10 @@ public record PortalFrame(
         Vec3 position,
         Quaternionf rotation,
         float width,
-        float height
-) {}
+        float height,
+        boolean exactSeam
+) {
+    public PortalFrame(Vec3 position,Quaternionf rotation,float width,float height) {
+        this(position,rotation,width,height,false);
+    }
+}

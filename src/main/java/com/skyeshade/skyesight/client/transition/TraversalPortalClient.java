@@ -106,9 +106,9 @@ public final class TraversalPortalClient {
                     result.add(new SkyesightPortalRaycast.Link(portal.id(), revision, portal.source(), portal.target(), portal.renderBackface(), (fromA ? DEFINITIONS.get(owner).apertureA() : DEFINITIONS.get(owner).apertureB()).bind(portal.source()), DEFINITIONS.get(owner).sides(fromA)));
             }
         });
-        return List.copyOf(result);
+        result.addAll(com.skyeshade.skyesight.client.portal.PortalRegionClient.links(dimension)); return List.copyOf(result);
     }
-    public static void receive(SkyesightTraversalPayload message) {
+    public static void installCollisionAccess() {
         PortalCollisions.clientAccess(new PortalCollisions.ClientAccess() {
             public Iterable<SkyesightPortalRaycast.Link> links(Level source) { return interactionLinks(source.dimension()); }
             public Level destination(SkyesightPortalRaycast.Link link) { return PortalInteractionClient.destination(link); }
@@ -117,7 +117,7 @@ public final class TraversalPortalClient {
                         new Vec3(box.minX,box.minY,box.minZ),new Vec3(box.maxX,box.maxY,box.maxZ));
             }
         });
-        UUID owner = message.owner();
+    } public static void receive(SkyesightTraversalPayload message) { installCollisionAccess(); UUID owner = message.owner();
         String a = SkyesightTraversalPayload.portalId(owner, true), b = SkyesightTraversalPayload.portalId(owner, false);
         if (message.action() == SkyesightTraversalPayload.DEFINE) {
             if (message.revision() <= REVISIONS.getOrDefault(owner, -1L)) return;
@@ -169,7 +169,10 @@ public final class TraversalPortalClient {
                 && portal.source().dimension().equals(mc.level.dimension())) {
             guardedPortal = reverse;
             guardedExit = portal.target();
-            arrivalSide = PortalTraversalMath.local(guardedExit, destinationFeet).z >= 0 ? 1 : -1;
+            var region=com.skyeshade.skyesight.client.portal.PortalRegionClient.definition(portal.id());
+            var arrivalReference=region!=null && Math.abs(region.source().normal().y)>1-1e-6
+                    ? destinationFeet.add(0,mc.player.getEyeHeight(),0) : destinationFeet;
+            arrivalSide = PortalTraversalMath.local(guardedExit, arrivalReference).z >= 0 ? 1 : -1;
             awaitingArrivalEye = true;
             arrivalDeadline = Util.getMillis() + 2000;
             // Vanilla absolute position packets zero velocity. Preserve the actual local
@@ -267,7 +270,9 @@ public final class TraversalPortalClient {
     private static void prepareNearest(Minecraft mc) {
         if (guardedExit != null && guardedExit.dimension().equals(mc.level.dimension())
                 && !awaitingArrivalEye && (com.skyeshade.skyesight.client.portal.PortalRegionClient.definition(ResourceLocation.parse(guardedPortal))!=null
-                ? PortalTraversalMath.clearedExit(guardedExit,mc.player.getBoundingBox())
+                ? (Math.abs(PortalTraversalMath.normal(guardedExit).y)>1-1e-6
+                    ? Math.abs(PortalTraversalMath.local(guardedExit,mc.player.getEyePosition()).z)>PortalCrossingState.EXIT_PLANE
+                    : PortalTraversalMath.clearedExit(guardedExit,mc.player.getBoundingBox()))
                 : PortalTraversalMath.clearedExit(guardedExit, mc.player.position(), mc.player.getBbWidth()))) {
             guardedPortal = null; guardedExit = null;
         }
@@ -329,7 +334,8 @@ public final class TraversalPortalClient {
                 && PortalTraversalMath.local(guardedExit, camera.getPosition()).z * arrivalSide >= 0) {
             awaitingArrivalEye = false;
             if (Objects.equals(selected, guardedPortal) && mc.player != null)
-                eyeSide.arrive(guardedExit, camera.getPosition().subtract(0, mc.player.getEyeHeight(), 0));
+                eyeSide.arrive(guardedExit, com.skyeshade.skyesight.client.portal.PortalRegionClient.definition(ResourceLocation.parse(guardedPortal))!=null
+                        ? camera.getPosition() : camera.getPosition().subtract(0, mc.player.getEyeHeight(), 0));
         }
         if (prepared == null || selected == null || mc.player == null || mc.level == null
                 || !mc.options.getCameraType().isFirstPerson()) return;
@@ -351,7 +357,8 @@ public final class TraversalPortalClient {
         if (prepared.status() == SkyesightTransition.Status.PREDICTING) {
             // Render interpolation can briefly revisit the source side after correction.
             // Roll back only a meaningful retreat of the actual local body, not eye jitter.
-            double bodyDistance = PortalTraversalMath.local(portal.source(), mc.player.position()).z;
+            double bodyDistance = PortalTraversalMath.local(portal.source(), region!=null && Math.abs(region.source().normal().y)>1-1e-6
+                    ? mc.player.getEyePosition() : mc.player.position()).z;
             if (bodyDistance * predictedSourceSide > .1) cancel();
             return;
         }

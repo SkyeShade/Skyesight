@@ -55,7 +55,7 @@ public final class DirectStencilPortalMath {
     }
 
     public static double apertureOffset(PortalFrame entrancePortal, Vec3 sourcePosition, double magnitude) {
-        return viewingSide(entrancePortal, sourcePosition) * magnitude;
+        return entrancePortal.exactSeam() ? 0 : viewingSide(entrancePortal, sourcePosition) * magnitude;
     }
 
     public static Vec3 effectiveExitNormal(PortalFrame entrancePortal, PortalFrame exitPortal, Vec3 sourcePosition) {
@@ -67,7 +67,7 @@ public final class DirectStencilPortalMath {
     public static PortalCameraPose pushThroughExit(PortalCameraPose pose, PortalFrame entrancePortal,
                                                   PortalFrame exitPortal, Vec3 sourcePosition, double magnitude) {
         return new PortalCameraPose(pose.position().add(
-                effectiveExitNormal(entrancePortal, exitPortal, sourcePosition).scale(magnitude)), pose.rotation());
+                effectiveExitNormal(entrancePortal, exitPortal, sourcePosition).scale(exitPortal.exactSeam()?0:magnitude)), pose.rotation());
     }
 
     public static SkyesightClipPlane exitClipPlane(PortalFrame entrancePortal, PortalFrame exitPortal, Vec3 sourcePosition) {
@@ -78,9 +78,9 @@ public final class DirectStencilPortalMath {
         Vec3 normal = normal(exitPortal).scale(side);
         return new SkyesightClipPlane(
                 exitPortal.position().add(
-                        normal.x() * CLIP_PLANE_OFFSET,
-                        normal.y() * CLIP_PLANE_OFFSET,
-                        normal.z() * CLIP_PLANE_OFFSET
+                        normal.x() * (exitPortal.exactSeam()?0:CLIP_PLANE_OFFSET),
+                        normal.y() * (exitPortal.exactSeam()?0:CLIP_PLANE_OFFSET),
+                        normal.z() * (exitPortal.exactSeam()?0:CLIP_PLANE_OFFSET)
                 ),
                 normal
         );
@@ -132,7 +132,7 @@ public final class DirectStencilPortalMath {
     ) {
         Vector3f vector = new Vector3f(x, y, z);
         vector.rotate(portal.rotation()).normalize();
-        return new Vec3(vector.x(), vector.y(), vector.z());
+        return PortalTraversalMath.rotate(new Vec3(x,y,z),portal.rotation());
     }
 
     private static String formatVec3(Vec3 value) {

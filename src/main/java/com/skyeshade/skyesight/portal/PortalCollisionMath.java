@@ -19,7 +19,7 @@ public final class PortalCollisionMath {
     public static boolean supported(PortalEndpoint endpoint) {
         Vec3 n = PortalTraversalMath.normal(endpoint);
         Vec3 up = PortalTraversalMath.rotate(new Vec3(0, 1, 0), endpoint.rotation());
-        return Math.abs(up.y - 1) < 1e-6 && Math.abs(n.y) < 1e-6 && Math.max(Math.abs(n.x), Math.abs(n.z)) > 1 - 1e-6;
+        return (Math.abs(up.y - 1) < 1e-6 && Math.abs(n.y) < 1e-6 && Math.max(Math.abs(n.x), Math.abs(n.z)) > 1 - 1e-6) || (Math.abs(n.y)>1-1e-6 && Math.max(Math.abs(up.x),Math.abs(up.z))>1-1e-6);
     }
 
     public static AABB map(AABB box, Function<Vec3, Vec3> transform) {

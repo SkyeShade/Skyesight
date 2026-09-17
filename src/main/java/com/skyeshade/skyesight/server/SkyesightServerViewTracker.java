@@ -42,17 +42,15 @@ public final class SkyesightServerViewTracker {
                         centerChunkX,
                         centerChunkZ,
                         radius,
-                        Set.copyOf(chunks)
+                        new java.util.HashSet<>(chunks)
                 )
         );
-        PortalSimulationCoordinator.update(
-                player,
-                viewId,
-                dimension,
-                centerChunkX,
-                centerChunkZ,
-                radius
-        );
+    }
+
+    /** Only delivered terrain is watched; adding a chunk does not rebuild the full target square. */
+    public static void addChunk(ServerPlayer player, ResourceLocation viewId, ChunkPos chunk) {
+        var watch=getWatch(player,viewId);
+        if(watch!=null) watch.chunks().add(chunk);
     }
 
     public static ViewWatch getWatch(ServerPlayer player, ResourceLocation viewId) {

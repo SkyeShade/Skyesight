@@ -38,6 +38,9 @@ public final class SkyesightPortalRaycast {
         Iterable<Link> portals(ResourceKey<Level> dimension);
         /** Null or MISS means no hit. Implementations must return the nearest hit on this segment. */
         HitResult nearestHit(ResourceKey<Level> dimension, Vec3 from, Vec3 to);
+        default HitResult nearestHit(ResourceKey<Level> dimension, Vec3 from, Vec3 to, Link entry, int side) {
+            return nearestHit(dimension,from,to);
+        }
     }
     public enum End { HIT, MISS, UNAVAILABLE, HOP_LIMIT }
     public record Step(ResourceLocation portal, long revision, ResourceKey<Level> source,
@@ -56,6 +59,7 @@ public final class SkyesightPortalRaycast {
         direction = direction.normalize();
         double used = 0;
         List<Step> chain = new ArrayList<>();
+        Link entry=null; int entrySide=0;
         while (true) {
             Vec3 end = origin.add(direction.scale(reach - used));
             // Find the closest portal first, so unavailable source chunks BEHIND it cannot block tracing.
@@ -75,10 +79,15 @@ public final class SkyesightPortalRaycast {
             Vec3 segmentEnd = closest == null ? end : intersection;
             if (!worlds.available(dimension, origin, segmentEnd))
                 return new Result(End.UNAVAILABLE, dimension, origin, direction, used, reach - used, null, chain);
-            HitResult hit = worlds.nearestHit(dimension, origin, segmentEnd);
+            HitResult hit = worlds.nearestHit(dimension, origin, segmentEnd,entry,entrySide);
             if (hit != null && hit.getType() != HitResult.Type.MISS) {
                 double distance = origin.distanceTo(hit.getLocation());
-                if (distance <= origin.distanceTo(segmentEnd) + 1e-7)
+                boolean behindSeam=closest!=null && closest.aperture instanceof com.skyeshade.skyesight.portal.PortalRegionAperture
+                        && hit instanceof net.minecraft.world.phys.BlockHitResult block
+                        && Math.abs(distance-portalDistance)<1e-7
+                        && PortalTraversalMath.local(closest.source,Vec3.atCenterOf(block.getBlockPos())).z
+                        * PortalTraversalMath.local(closest.source,origin).z < 0;
+                if (!behindSeam && distance <= origin.distanceTo(segmentEnd) + 1e-7)
                     return new Result(End.HIT, dimension, hit.getLocation(), direction, used + distance,
                             Math.max(0, reach - used - distance), hit, chain);
             }
@@ -86,6 +95,7 @@ public final class SkyesightPortalRaycast {
             used += portalDistance;
             if (chain.size() >= maxHops)
                 return new Result(End.HOP_LIMIT, dimension, intersection, direction, used, reach - used, null, chain);
+            entry=closest; entrySide=PortalTraversalMath.local(closest.source,origin).z>=0?1:-1;
             origin = PortalTraversalMath.position(closest.source, closest.target, intersection);
             direction = PortalTraversalMath.rotate(direction,
                     PortalTraversalMath.rotation(closest.source.rotation(), closest.target.rotation())).normalize();

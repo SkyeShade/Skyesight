@@ -15,7 +15,7 @@ public record PortalRegionWindow(double centerU, double centerV, int visibleSize
         if(Math.abs(p.z)>d.activationDistance() || !d.sidedness().allows(p.z) && Math.abs(p.z)>4) return null;
         double size=settings.visibleSize(),half=size/2;
         var rectangles=new ArrayList<PortalAperture.Rectangle>();
-        for(var s:d.shape().strips()) {
+        for(var s:d.shape().intersecting(p.x-half,p.y-half,p.x+half,p.y+half)) {
             double left=Math.max(s.minU(),p.x-half),right=Math.min(s.maxU(),p.x+half);
             double bottom=Math.max(s.minV(),p.y-half),top=Math.min(s.maxV(),p.y+half);
             if(left<right && bottom<top) rectangles.add(new PortalAperture.Rectangle((left-p.x+half)/size,
@@ -39,11 +39,22 @@ public record PortalRegionWindow(double centerU, double centerV, int visibleSize
     }
     private static Set<Long> cells(PortalRegionShape shape,double minU,double minV,double maxU,double maxV) {
         var cells=new HashSet<Long>();
-        for(int u=(int)Math.floor(minU/CELL);u<Math.ceil(maxU/CELL);u++)
-            for(int v=(int)Math.floor(minV/CELL);v<Math.ceil(maxV/CELL);v++)
-                for(var s:shape.strips())if(s.minU()<(u+1)*CELL && s.maxU()>u*CELL && s.minV()<(v+1)*CELL && s.maxV()>v*CELL) {
-                    cells.add(((long)u<<32) ^ (v&0xffffffffL));break;
-                }
+        int firstU=(int)Math.floor(minU/CELL),firstV=(int)Math.floor(minV/CELL);
+        int rows=(int)Math.ceil(maxV/CELL)-firstV;
+        // Union spans before boxing coordinates: overlapping strips must not allocate duplicate cells.
+        var occupied=new BitSet();
+        for(var s:shape.intersecting(minU,minV,maxU,maxV)) {
+            double left=Math.max(minU,s.minU()), right=Math.min(maxU,s.maxU());
+            double bottom=Math.max(minV,s.minV()), top=Math.min(maxV,s.maxV());
+            if(left>=right || bottom>=top) continue;
+            for(int u=(int)Math.floor(left/CELL);u<Math.ceil(right/CELL);u++)
+                occupied.set((u-firstU)*rows+(int)Math.floor(bottom/CELL)-firstV,
+                        (u-firstU)*rows+(int)Math.ceil(top/CELL)-firstV);
+        }
+        for(int bit=occupied.nextSetBit(0);bit>=0;bit=occupied.nextSetBit(bit+1)) {
+            int u=firstU+bit/rows,v=firstV+bit%rows;
+            cells.add(((long)u<<32) ^ (v&0xffffffffL));
+        }
         return cells;
     }
     public Vec3 center(PortalRegionDefinition d){return d.source().world(centerU,centerV,0);}

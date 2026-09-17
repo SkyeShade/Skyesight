@@ -57,7 +57,7 @@ public final class TraversalPortalManager {
     /** Immutable directional geometry snapshot; never consult the client portal registry on a server. */
     public static List<SkyesightPortalRaycast.Link> links(ResourceKey<Level> dimension) {
         var cached = LINK_CACHE.get(dimension);
-        if (cached != null) return cached;
+        if (cached != null) { var all = new ArrayList<>(cached); all.addAll(PortalRegionManager.links(dimension)); return all; }
         var result = new ArrayList<SkyesightPortalRaycast.Link>();
         PAIRS.forEach((owner, pair) -> {
             if (pair.settings.behavior() != PortalBehavior.TRAVERSABLE) return;
@@ -72,7 +72,7 @@ public final class TraversalPortalManager {
         });
         var snapshot = List.copyOf(result);
         LINK_CACHE.put(dimension, snapshot);
-        return snapshot;
+        result.addAll(PortalRegionManager.links(dimension)); return List.copyOf(result);
     }
     public static void teleported(ServerPlayer player) { PREVIOUS.remove(player.getUUID()); SIDES.remove(player.getUUID()); }
 

@@ -10,6 +10,45 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PortalRegionTest {
+    @Test void halfBlockEyeSweepPreservesRootResidualAndPoseDependentOffsets() {
+        var base=region(2000);
+        var d=new PortalRegionDefinition(base.id(),new PortalRegionFrame(Level.OVERWORLD,new Vec3(0,10.5,0),base.source().rotation()),
+                new PortalRegionFrame(Level.NETHER,new Vec3(0,100.5,0),base.destination().rotation()),
+                base.shape(),PortalSidedness.BOTH,true,64,8,4);
+        for(double height:new double[]{1.62,1.27,.4}) {
+            var endpoint=d.source().endpoint("eye",d.source().origin(),64);
+            var state=new PortalCrossingState();
+            Vec3 before=new Vec3(0,10.7-height,0), after=new Vec3(0,10.3-height,0);
+            assertNull(state.update(endpoint,before.add(0,height,0),d::containsWorld));
+            var hit=state.update(endpoint,after.add(0,height,0),d::containsWorld);
+            assertNotNull(hit);assertEquals(10.5,hit.y,1e-6);
+            var rootAtCrossing=before.lerp(after,.5);
+            var residual=after.subtract(rootAtCrossing);
+            assertEquals(0,d.mapPosition(after).distanceTo(d.mapPosition(rootAtCrossing).add(d.mapVelocity(residual))),1e-6);
+            assertEquals(after.y+90,d.mapPosition(after).y,1e-5);
+            assertEquals(0,d.reversed().mapPosition(d.mapPosition(after)).distanceTo(after),1e-5);
+            assertEquals(10.5,PortalRegionWindow.at(d,new Vec3(0,15,0)).center(d).y,1e-6);
+        }
+        // A pose change can cross the plane even with a stationary root.
+        assertNotNull(d.crossing(new Vec3(0,11.02,0),new Vec3(0,9.8,0)));
+        assertNull(d.crossing(new Vec3(0,11,30),new Vec3(0,10,30)));
+        assertNotNull(d.reversed().crossing(new Vec3(0,100.3,0),new Vec3(0,100.7,0)));
+    }
+    @Test void largeCallerWindowsAndDoublePlanesRoundTripWithoutFinitePortalCaps() {
+        for(int size:new int[]{128,192,256,384,512}) {
+            var base=region(20000);var windows=new PortalRegionWindowSettings(size,256,32,16);
+            var d=new PortalRegionDefinition(base.id(),new PortalRegionFrame(Level.OVERWORLD,new Vec3(0,10.5,0),base.source().rotation()),
+                    base.destination(),base.shape(),base.sidedness(),true,512,64,16,0,PortalBehavior.TRAVERSABLE,windows);
+            var w=PortalRegionWindow.at(d,new Vec3(0,11,0));assertNotNull(w);assertEquals(size,w.visibleSize());
+            var buffer=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),net.minecraft.core.RegistryAccess.EMPTY);
+            try {
+                var codec=com.skyeshade.skyesight.network.SkyesightPortalRegionPayload.STREAM_CODEC;
+                var payload=new com.skyeshade.skyesight.network.SkyesightPortalRegionPayload(d.id(),1,d);
+                codec.encode(buffer,payload);assertEquals(payload,codec.decode(buffer));
+            } finally {buffer.release();}
+        }
+        assertThrows(IllegalArgumentException.class,()->new PortalRegionWindowSettings(Integer.MAX_VALUE,Integer.MAX_VALUE,0,1));
+    }
     private static PortalRegionDefinition region(int length) {
         var q=new Quaternionf().rotateX((float)Math.PI/2);
         return new PortalRegionDefinition(ResourceLocation.parse("test:region"),

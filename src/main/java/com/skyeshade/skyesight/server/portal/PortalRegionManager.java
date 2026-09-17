@@ -19,23 +19,26 @@ public final class PortalRegionManager {
     private static final Map<ResourceLocation,SkyesightPortalRegionPayload> DEFINITIONS=new LinkedHashMap<>();
     private static long revision;
     private static final List<Direction> DIRECTIONS=new ArrayList<>();
+    private static final Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>,List<SkyesightPortalRaycast.Link>> LINKS=new HashMap<>();
     public record Direction(long revision, PortalRegionDefinition definition, ResourceLocation view) {
         public PortalEndpoint source(){return definition.source().endpoint(view.toString(),definition.source().origin(),64);}
         public PortalEndpoint target(){return definition.destination().endpoint(SkyesightPortalRegionPayload.viewId(definition.id(),!view.getPath().endsWith("/b")).toString(),definition.destination().origin(),64);}
-        public SkyesightPortalRaycast.Link link(){return new SkyesightPortalRaycast.Link(view,revision,source(),target(),true,
-                p->definition.shape().contains(p.x,p.y),definition.sidedness());}
+        public SkyesightPortalRaycast.Link link(){return com.skyeshade.skyesight.portal.PortalRegionAperture.link(definition,view,revision);}
     }
     private static void rebuild() {
         DIRECTIONS.clear();
+        LINKS.clear();
         for(var p:DEFINITIONS.values()) {
             if(p.definition().behavior()!=PortalBehavior.TRAVERSABLE) continue;
             DIRECTIONS.add(new Direction(p.revision(),p.definition(),SkyesightPortalRegionPayload.viewId(p.id(),false)));
             if(p.definition().bidirectional()) DIRECTIONS.add(new Direction(p.revision(),p.definition().reversed(),SkyesightPortalRegionPayload.viewId(p.id(),true)));
         }
+        for(var d:DIRECTIONS) LINKS.computeIfAbsent(d.definition.source().dimension(),k->new ArrayList<>()).add(d.link());
+        LINKS.replaceAll((k,v)->List.copyOf(v));
     }
     public static List<Direction> directions(){return List.copyOf(DIRECTIONS);}
     public static List<SkyesightPortalRaycast.Link> links(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension){
-        return DIRECTIONS.stream().filter(d->d.definition.source().dimension().equals(dimension)).map(Direction::link).toList();
+        return LINKS.getOrDefault(dimension,List.of());
     }
     private PortalRegionManager() {}
     private static void check(MinecraftServer server) {
@@ -73,5 +76,5 @@ public final class PortalRegionManager {
                 .sorted(Comparator.comparingLong(SkyesightPortalRegionPayload::revision))
                 .forEach(p->PacketDistributor.sendToPlayer(player,p));
     }
-    @SubscribeEvent public static void stop(ServerStoppedEvent e) { DEFINITIONS.clear(); DIRECTIONS.clear(); revision=0; }
+    @SubscribeEvent public static void stop(ServerStoppedEvent e) { DEFINITIONS.clear(); DIRECTIONS.clear(); LINKS.clear(); revision=0; }
 }

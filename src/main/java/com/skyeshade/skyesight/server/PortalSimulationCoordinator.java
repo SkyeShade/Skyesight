@@ -133,10 +133,15 @@ public class PortalSimulationCoordinator {
             return;
         }
 
-        int radius = Math.max(0, Math.min(radiusChunks <= 0 ? DEFAULT_PORTAL_SIMULATION_RADIUS_CHUNKS : radiusChunks, DEFAULT_PORTAL_SIMULATION_RADIUS_CHUNKS));
-        while (PortalRegionTracker.chunkCountForRadius(radius) > MAX_PORTAL_SIMULATION_CHUNKS_PER_PLAYER && radius > 0) {
+        int radius = mappedRegion != null ? radiusChunks : Math.max(0, Math.min(radiusChunks <= 0 ? DEFAULT_PORTAL_SIMULATION_RADIUS_CHUNKS : radiusChunks, DEFAULT_PORTAL_SIMULATION_RADIUS_CHUNKS));
+        while (mappedRegion == null && PortalRegionTracker.chunkCountForRadius(radius) > MAX_PORTAL_SIMULATION_CHUNKS_PER_PLAYER && radius > 0) {
             radius--;
         }
+
+        // Terrain owns cold generation. A simulation ticket must never expand a cold square.
+        if (!sameDim && !SkyesightServerChunkLoader.coreReady(player, viewId)) { remove(player,viewId); return; }
+        for(int dz=-radius-1;dz<=radius+1;dz++) for(int dx=-radius-1;dx<=radius+1;dx++)
+            if(level.getChunkSource().getChunkNow(centerChunkX+dx,centerChunkZ+dz)==null) return;
 
         Key key = new Key(player.getUUID(), viewId);
         Region previous = PortalRegionTracker.get(key);
@@ -153,6 +158,7 @@ public class PortalSimulationCoordinator {
                     previous.mobSpawnRadiusChunks(), previous.chunks(), server.getTickCount(), sameDim));
             return;
         }
+        if(!SkyesightServerChunkLoader.admitSimulation(server))return;
         LongSet nextChunks = PortalRegionTracker.buildChunkSet(centerChunkX, centerChunkZ, radius);
 
         if (previous != null && mappedRegion == null) {
@@ -229,7 +235,7 @@ public class PortalSimulationCoordinator {
 
             regions++;
             dimensionCounts.merge(region.dimension(), 1, Integer::sum);
-            addRegionTickets(level, region);
+            // Non-expiring tickets already belong to this region; no full-square refresh each tick.
 
             AABB area = regionBounds(level, region, region.entityTickRadiusChunks());
             int beforeEntityCount = level.getEntities((Entity) null, area, entity -> true).size();
@@ -250,8 +256,6 @@ public class PortalSimulationCoordinator {
                     if (shouldRunNaturalSpawning(level) && withinChunkRadius(region, chunkX, chunkZ, region.mobSpawnRadiusChunks())) {
                         naturalSpawnEligibleChunks++;
                     }
-                } else {
-                    level.getChunkSource().getChunk(chunkX, chunkZ, ChunkStatus.FULL, true);
                 }
             }
 

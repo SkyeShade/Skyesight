@@ -18,12 +18,14 @@ public final class PortalRegionClient {
     private static final Map<ResourceLocation,SkyesightPortalRegionPayload> DEFINITIONS=new LinkedHashMap<>();
     private static final Map<ResourceLocation,PortalRegionDefinition> REVERSED=new HashMap<>();
     private static final Map<ResourceLocation,PortalRegionWindow> WINDOWS=new HashMap<>();
+    private static final Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>,List<SkyesightPortalRaycast.Link>> LINKS=new HashMap<>();
     private static final Map<ResourceLocation,net.minecraft.world.level.ChunkPos> STREAM_CENTERS=new HashMap<>();
     public static net.minecraft.world.level.ChunkPos streamCenter(ResourceLocation id,net.minecraft.world.level.ChunkPos fallback) {
         return STREAM_CENTERS.getOrDefault(id,fallback);
     }
     public static float renderWidth(PortalEndpoint endpoint) { var w=renderWindow(endpoint);return w==null?endpoint.width():w.visibleSize(); }
     public static float renderHeight(PortalEndpoint endpoint) { var w=renderWindow(endpoint);return w==null?endpoint.height():w.visibleSize(); }
+    public static boolean exactSeam(PortalEndpoint endpoint) { return renderWindow(endpoint)!=null && Math.abs(com.skyeshade.skyesight.portal.PortalTraversalMath.normal(endpoint).y)>1-1e-6; }
     private static PortalRegionWindow renderWindow(PortalEndpoint endpoint) {
         for(var e:WINDOWS.entrySet()) if(endpoint.id().equals(e.getKey().toString()) || endpoint.id().equals(e.getKey()+"/target"))return e.getValue();
         return null;
@@ -52,10 +54,24 @@ public final class PortalRegionClient {
         }
     }
     private PortalRegionClient() {}
+    public static java.util.List<SkyesightPortalRaycast.Link> links(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        return LINKS.computeIfAbsent(dimension,PortalRegionClient::buildLinks);
+    }
+    private static java.util.List<SkyesightPortalRaycast.Link> buildLinks(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension) {
+        var result=new java.util.ArrayList<SkyesightPortalRaycast.Link>();
+        for(var p:DEFINITIONS.values()) for(boolean reverse:new boolean[]{false,true}) {
+            var d=reverse?REVERSED.get(p.id()):p.definition();
+            if(d!=null && d.behavior()==PortalBehavior.TRAVERSABLE && d.source().dimension().equals(dimension))
+                result.add(com.skyeshade.skyesight.portal.PortalRegionAperture.link(d,SkyesightPortalRegionPayload.viewId(p.id(),reverse),p.revision()));
+        }
+        return List.copyOf(result);
+    }
     public static void receive(SkyesightPortalRegionPayload p) {
+        com.skyeshade.skyesight.client.transition.TraversalPortalClient.installCollisionAccess();
         // Ordered connection plus sorted login replay needs only one revision fence, no retained tombstones.
         if(p.revision()<=lastRevision) return;
         lastRevision=p.revision();
+        LINKS.clear();
         for(boolean reverse:new boolean[]{false,true}) {
             var id=SkyesightPortalRegionPayload.viewId(p.id(),reverse);
             com.skyeshade.skyesight.client.transition.TraversalPortalStandby.remove(id.toString());
@@ -64,6 +80,10 @@ public final class PortalRegionClient {
         if(p.definition()==null) DEFINITIONS.remove(p.id()); else DEFINITIONS.put(p.id(),p);
         REVERSED.remove(p.id());
         if(p.definition()!=null && p.definition().bidirectional()) REVERSED.put(p.id(),p.definition().reversed());
+        var faces=new java.util.ArrayList<PortalRegionDefinition>();
+        for(var entry:DEFINITIONS.values()) { faces.add(entry.definition()); faces.add(entry.definition().reversed()); }
+        PortalSeamFaces.update(faces);
+        var mc=Minecraft.getInstance(); if(mc.level!=null)mc.levelRenderer.allChanged();
     }
     private static void remove(ResourceLocation id) {
         if(com.skyeshade.skyesight.client.transition.TraversalPortalClient.retains(id)
@@ -137,6 +157,8 @@ public final class PortalRegionClient {
         }
         STREAM_CENTERS.clear();
         DEFINITIONS.clear();
+        LINKS.clear();
+        PortalSeamFaces.update(List.of());
         REVERSED.clear();
         lastRevision=0;
         lastTraversal=0;

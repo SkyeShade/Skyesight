@@ -449,7 +449,7 @@ public final class PortalDirectStencilRenderer {
                 endpoint.center(),
                 endpoint.rotation(),
                 PortalRegionClient.renderWidth(endpoint),
-                PortalRegionClient.renderHeight(endpoint)
+                PortalRegionClient.renderHeight(endpoint), PortalRegionClient.exactSeam(endpoint)
         );
     }
 

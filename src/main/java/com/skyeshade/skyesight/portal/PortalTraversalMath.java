@@ -10,13 +10,28 @@ import org.joml.Vector3d;
 /** Common-side rigid portal transform, also consumed by the scene renderer. */
 public final class PortalTraversalMath {
     private PortalTraversalMath() {}
+    private record RotationKey(float x,float y,float z,float w) {}
+    private static final ThreadLocal<java.util.LinkedHashMap<RotationKey,double[]>> BASES = ThreadLocal.withInitial(java.util.LinkedHashMap::new);
     public static Quaternionf rotation(Quaternionf source, Quaternionf target) {
         return new Quaternionf(target).rotateY((float) Math.PI)
                 .mul(new Quaternionf(source).conjugate()).normalize();
     }
     public static Vec3 rotate(Vec3 vector, Quaternionf rotation) {
-        Vector3d result = new Vector3d(vector.x, vector.y, vector.z).rotate(new Quaterniond(rotation));
-        return new Vec3(result.x, result.y, result.z);
+        var key=new RotationKey(rotation.x,rotation.y,rotation.z,rotation.w);
+        var cache=BASES.get(); var m=cache.get(key);
+        if(m==null) {
+            var q=new Quaterniond(rotation).normalize();
+            var x=new Vector3d(1,0,0).rotate(q);var y=new Vector3d(0,1,0).rotate(q);var z=new Vector3d(0,0,1).rotate(q);
+            m=new double[]{x.x,x.y,x.z,y.x,y.y,y.z,z.x,z.y,z.z};
+            // Cardinal rotations encoded as floats must not tilt an exact block-grid plane.
+            boolean cardinal=true;
+            for(double c:m)if(Math.abs(c-Math.rint(c))>1e-6)cardinal=false;
+            if(cardinal)for(int i=0;i<m.length;i++)m[i]=Math.rint(m[i]);
+            if(cache.size()>=128)cache.remove(cache.keySet().iterator().next());
+            cache.put(key,m);
+        }
+        return new Vec3(m[0]*vector.x+m[3]*vector.y+m[6]*vector.z,
+                m[1]*vector.x+m[4]*vector.y+m[7]*vector.z,m[2]*vector.x+m[5]*vector.y+m[8]*vector.z);
     }
     public static Vec3 local(PortalEndpoint endpoint, Vec3 point) {
         return rotate(point.subtract(endpoint.center()), new Quaternionf(endpoint.rotation()).conjugate());

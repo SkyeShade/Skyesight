@@ -85,6 +85,7 @@ public final class SkyesightRemoteViewLifecycleHandler {
         Collection<SkyesightRemoteViewRegistration> registrations =
                 SkyesightServerRemoteViewRegistry.removePlayer(player);
         registrations.forEach(registration -> cleanup(player, registration));
+        SkyesightServerChunkLoader.removeAllForPlayer(player, java.util.Map.of());
     }
     public static void dimensionChanged(ServerPlayer player) {
         SkyesightServerRemoteViewRegistry.removeNonTraversalViews(player).forEach(registration -> cleanup(player, registration));

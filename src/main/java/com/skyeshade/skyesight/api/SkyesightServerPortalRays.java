@@ -35,7 +35,7 @@ public final class SkyesightServerPortalRays implements SkyesightPortalRaycast.W
         double tx = sx == 0 ? Double.POSITIVE_INFINITY : ((x + (sx > 0 ? 1 : 0)) * 16.0 - from.x) / dx;
         double tz = sz == 0 ? Double.POSITIVE_INFINITY : ((z + (sz > 0 ? 1 : 0)) * 16.0 - from.z) / dz;
         for (int steps = 0; steps < 4096; steps++) {
-            if (!level.hasChunk(x, z)) return false;
+            if (level.getChunkSource().getChunkNow(x,z)==null) return false;
             if (x == endX && z == endZ) return true;
             if (tx < tz) { x += sx; tx += 16 / Math.abs(dx); }
             else { z += sz; tz += 16 / Math.abs(dz); }
@@ -43,9 +43,12 @@ public final class SkyesightServerPortalRays implements SkyesightPortalRaycast.W
         return false;
     }
     @Override public HitResult nearestHit(ResourceKey<Level> dimension, Vec3 from, Vec3 to) {
+        return nearestHit(dimension,from,to,null,0);
+    }
+    @Override public HitResult nearestHit(ResourceKey<Level> dimension, Vec3 from, Vec3 to,SkyesightPortalRaycast.Link entry,int side) {
         var level = server.getLevel(dimension);
         if (level == null) return null;
-        HitResult nearest = level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, actor));
+        HitResult nearest = com.skyeshade.skyesight.portal.PortalBlockRaycast.clip(level,from,to,actor,entry,side);
         double distance = nearest.getType() == HitResult.Type.MISS ? from.distanceToSqr(to) : from.distanceToSqr(nearest.getLocation());
         for (Entity entity : level.getEntities(actor, new AABB(from, to).inflate(1),
                 e -> !e.isRemoved() && e.isPickable() && !e.isSpectator() && entities.test(e))) {

@@ -22,9 +22,11 @@ public final class PortalInteractionContext implements AutoCloseable {
     public final Vec3 sourcePosition;
     public final PortalTraversalMath.Pose pose;
     public final AABB bounds;
+    public final Link link;
 
     private PortalInteractionContext(Player player, Level level, Link link) {
         this.player = player;
+        this.link = link;
         this.level = level;
         this.sourceLevel = player.level();
         this.sourcePosition = player.position();
@@ -46,6 +48,13 @@ public final class PortalInteractionContext implements AutoCloseable {
 
     public static boolean active() {
         return CURRENT.get() != null;
+    }
+    /** Temporarily restore the physical actor for a placement cell owned by the source world. */
+    public static SourceScope sourceScope() { return new SourceScope(); }
+    public static final class SourceScope implements AutoCloseable {
+        private final PortalInteractionContext saved=CURRENT.get();
+        private SourceScope() { CURRENT.remove(); }
+        public void close() { if(saved!=null)CURRENT.set(saved); }
     }
 
     public static boolean ownsConnection(Object listener) {
