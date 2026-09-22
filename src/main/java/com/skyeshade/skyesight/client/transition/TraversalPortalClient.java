@@ -161,6 +161,22 @@ public final class TraversalPortalClient {
         }
     }
     /** Shared ordered handoff for finite portals and region views. */
+    /**
+     * Dev-tooling view of the crossing preparation that has not yet become the active presentation.
+     * A reverse crossing is only smooth if a transition is already prepared for it, and that state lives
+     * here rather than in SecondaryTransition, which only knows about the presentation it owns.
+     */
+    public static String preparedView() { return selected; }
+
+    public static String preparedStatus() {
+        return prepared == null ? null : prepared.status().name();
+    }
+
+    /** The direction currently suppressed as the exit of the crossing just made. */
+    public static String guardedView() { return guardedPortal; }
+
+    public static boolean awaitingArrivalEye() { return awaitingArrivalEye; }
+
     public static void beginTraversal(String source, String reverse, Vec3 destinationFeet, long token) {
 
         var mc = Minecraft.getInstance();

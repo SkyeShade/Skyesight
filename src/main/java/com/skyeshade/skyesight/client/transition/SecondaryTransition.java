@@ -79,6 +79,15 @@ public final class SecondaryTransition implements SkyesightTransition {
     private boolean validatePhysicalPortals;
     private Set<BlockPos> previousPhysicalCoverage = Set.of();
     private int lastMissingCoverage = -1;
+    /**
+     * Minimum interval between speculative warm re-renders, defaulting to one client tick: the
+     * granularity at which the destination world can actually change. Overridable so the cost of the
+     * bound can be measured against no bound at all on the same build; 0 refreshes every frame.
+     */
+    private static long warmRefreshMs = Long.getLong("skyesight.warmRefreshMs", 50);
+    private Vec3 warmPosition;
+    private Quaternionf warmRotation;
+    private long warmCapturedAt;
     public static CollisionGetter collisionView(Level level, Entity entity) {
         var t = active;
         var mc = Minecraft.getInstance();
@@ -90,6 +99,10 @@ public final class SecondaryTransition implements SkyesightTransition {
         frameStart = System.nanoTime();
         frameInterval = previousFrameStart == 0 ? 0 : frameStart - previousFrameStart;
         previousFrameStart = frameStart;
+        if (frameInterval > 0 && frameInterval < 2_000_000_000L) synchronized (FRAMES) {
+            FRAMES.addLast(frameInterval / 1_000_000.0);
+            while (FRAMES.size() > FRAME_LIMIT) FRAMES.removeFirst();
+        }
         if ((active == null || !active.presenting()) && frameInterval > 0 && frameInterval < 250_000_000)
             normalFrameNanos += (frameInterval - normalFrameNanos) * .05;
         presentedThisFrame = false;
@@ -113,10 +126,114 @@ public final class SecondaryTransition implements SkyesightTransition {
             if (SecondaryCollisionView.received(mc.level, center.x + x, center.z + z) == null) return false;
         return true;
     }
+    /** One lifecycle moment of a crossing. Kept in a small ring so dev tooling can read the timeline. */
+    public record TraceEntry(String event, long millis, String level, String viewId, String status) {}
+
+    private static final java.util.ArrayDeque<TraceEntry> TRACE = new java.util.ArrayDeque<>();
+    private static final int TRACE_LIMIT = 128;
+
+    /**
+     * Cost of one secondary-scene render, split by phase, tagged WARM (re-captured while the crossing is
+     * only prepared, so the image is not on screen) or LIVE (blitted this frame).
+     * <p>
+     * The distinction matters: a LIVE render has to track the camera and is inherently per-frame, whereas a
+     * WARM render is speculative, so the two must be judged against different budgets rather than pooled.
+     * {@code poseMoved} says whether this render could even produce a different image than the previous one.
+     */
+    public record RenderProfile(String mode, long millisAt, double totalMs, double targetMs, double cameraMs,
+            double backgroundMs, double contentsMs, double portalMs, double opaqueMs, double coverageMs,
+            boolean poseMoved) {}
+
+    private static final java.util.ArrayDeque<RenderProfile> PROFILES = new java.util.ArrayDeque<>();
+    private static final int PROFILE_LIMIT = 512;
+    // Per mode: WARM and LIVE renders interleave during a crossing, and a shared previous pose would
+    // report both as moving simply because they alternate between two different poses.
+    private static final Vec3[] lastRenderPosition = new Vec3[2];
+    private static final Quaternionf[] lastRenderRotation = new Quaternionf[2];
+
+    public static List<RenderProfile> profileLog() {
+        synchronized (PROFILES) { return List.copyOf(PROFILES); }
+    }
+
+    public static void clearProfile() {
+        synchronized (PROFILES) { PROFILES.clear(); }
+        synchronized (FRAMES) { FRAMES.clear(); }
+    }
+
+    /** Wall-clock interval between client frames, so presentation cost can be read against frame cost. */
+    private static final java.util.ArrayDeque<Double> FRAMES = new java.util.ArrayDeque<>();
+    private static final int FRAME_LIMIT = 2048;
+
+    public static List<Double> frameLog() {
+        synchronized (FRAMES) { return List.copyOf(FRAMES); }
+    }
+
+    /**
+     * Records a lifecycle moment. Recording is unconditional and bounded because the timeline is only
+     * useful if it is already there when a bad crossing is noticed; the log line stays behind the flag so
+     * normal runs are not spammed.
+     */
     public static void trace(String event) {
-        if (active != null && active.presenting() && Boolean.getBoolean("skyesight.debugTraversal"))
-            Skyesight.LOGGER.info("[LiveTimeline] event={} time={} level={}", event, Util.getMillis(),
-                    Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.dimension().location());
+        trace(event, active);
+    }
+
+    private static void trace(String event, SecondaryTransition t) {
+        var mc = Minecraft.getInstance();
+        var entry = new TraceEntry(event, Util.getMillis(),
+                mc.level == null ? null : mc.level.dimension().location().toString(),
+                t == null ? null : t.viewId.toString(),
+                t == null ? null : t.status.name());
+        synchronized (TRACE) {
+            TRACE.addLast(entry);
+            while (TRACE.size() > TRACE_LIMIT) TRACE.removeFirst();
+        }
+        if (Boolean.getBoolean("skyesight.debugTraversal"))
+            Skyesight.LOGGER.info("[LiveTimeline] event={} time={} level={} view={} status={}",
+                    event, entry.millis(), entry.level(), entry.viewId(), entry.status());
+    }
+
+    public static long warmRefreshMs() { return warmRefreshMs; }
+
+    public static void warmRefreshMs(long millis) { warmRefreshMs = Math.max(0, millis); }
+
+    public static List<TraceEntry> traceLog() {
+        synchronized (TRACE) { return List.copyOf(TRACE); }
+    }
+
+    public static void clearTrace() {
+        synchronized (TRACE) { TRACE.clear(); }
+    }
+
+    /**
+     * Read-only view of the handoff state machine, so the distinction between "chunks delivered" and
+     * "the physical renderer can actually draw this frame" is observable from outside the game.
+     */
+    public record Snapshot(boolean present, String viewId, String status, boolean live, boolean authoritative,
+                           boolean awaitingDestinationPosition, boolean renderedDestination,
+                           boolean validatePhysicalPortals, int coverageReadyFrames, int missingCoverage,
+                           int visibleTerrainSections, int collisionChunks, int liveFrames, double worstFrameMs,
+                           long presentationAgeMs, long deadlineInMs, String sourceDimension,
+                           String destinationDimension, String successorViewId, String successorStatus,
+                           double normalFrameMs, double lastFrameIntervalMs, boolean concealingLoadingScreen) {}
+
+    public static Snapshot snapshot() {
+        var t = active;
+        if (t == null) return new Snapshot(false, null, null, false, false, false, false, false,
+                0, -1, 0, 0, 0, 0, 0, 0, null, null,
+                successor == null ? null : successor.viewId.toString(),
+                successor == null ? null : successor.status.name(),
+                normalFrameNanos / 1_000_000.0, frameInterval / 1_000_000.0, false);
+        return new Snapshot(true, t.viewId.toString(), t.status.name(), t.live, t.authoritative,
+                t.awaitingDestinationPosition, t.renderedDestination, t.validatePhysicalPortals,
+                t.coverageReadyFrames, t.lastMissingCoverage, t.visibleTerrain.size(), t.collisionChunks.size(),
+                t.liveFrames, t.worstFrameMs,
+                t.presentationStarted == 0 ? 0 : Util.getMillis() - t.presentationStarted,
+                t.deadline - Util.getMillis(),
+                t.source == null ? null : t.source.location().toString(),
+                t.destination == null ? null : t.destination.dimension().location().toString(),
+                successor == null ? null : successor.viewId.toString(),
+                successor == null ? null : successor.status.name(),
+                normalFrameNanos / 1_000_000.0, frameInterval / 1_000_000.0, concealsLoadingScreen());
     }
     public static void tickRetained() {
         var t = active;
@@ -163,7 +280,9 @@ public final class SecondaryTransition implements SkyesightTransition {
                 if (active == this) finish(Status.FALLBACK);
                 return false;
             }
-            status = Status.PRESENTING; deadline = Util.getMillis() + 10_000; return true;
+            status = Status.PRESENTING; deadline = Util.getMillis() + 10_000;
+            trace("beginLiveFromPrediction");
+            return true;
         }
         live = true;
         return begin();
@@ -173,6 +292,7 @@ public final class SecondaryTransition implements SkyesightTransition {
         if (!begin()) return false;
         status = Status.PREDICTING;
         deadline = Util.getMillis() + 750;
+        trace("predictCrossing");
         return true;
     }
 
@@ -193,6 +313,7 @@ public final class SecondaryTransition implements SkyesightTransition {
         if (retainPresentation) successor = prepared;
         else active = prepared;
         if (prepared.source == null || !validView.getAsBoolean()) prepared.finish(Status.FALLBACK);
+        trace(retainPresentation ? "prepareSuccessor:" + id : "prepare:" + id);
         return prepared;
     }
     public static boolean canPrepareSuccessor() {
@@ -242,6 +363,7 @@ public final class SecondaryTransition implements SkyesightTransition {
         }
         presentationStarted = Util.getMillis();
         deadline = Util.getMillis() + 10_000; // Failure bound, never a completion criterion.
+        trace(live ? "beginLivePresentation" : "beginPresentation");
         Skyesight.LOGGER.debug("Transition begin view={} eye={} rotation={} projection={}", viewId,
                 destination.eyePosition(), destination.rotation(), destination.projection());
         return true;
@@ -251,6 +373,7 @@ public final class SecondaryTransition implements SkyesightTransition {
         if (status == Status.PREPARING || status == Status.READY || presenting()) finish(Status.CANCELLED);
     }
     private void finish(Status result) {
+        trace("finish:" + result);
         if (presentationStarted != 0 && Boolean.getBoolean("skyesight.debugTraversal"))
             Skyesight.LOGGER.info("[Traversal] handoff={} durationMs={} view={}", result, Util.getMillis() - presentationStarted, viewId);
         status = result;
@@ -303,7 +426,43 @@ public final class SecondaryTransition implements SkyesightTransition {
                 : !SecondarySodiumTerrainPass.hasRenderedTerrain(original.context(), original.level()))
                 && !emptyRegionView(original.viewId(), original.level(), original.view().camera(), original.view().frustum())) return;
         transition.retainedScene = original;
-        render(transition, original, original.view().camera().getPosition(), original.view().camera().rotation(), original.partialTick());
+        var position = original.view().camera().getPosition();
+        var rotation = new Quaternionf(original.view().camera().rotation());
+        // A warm capture is speculative: the image is not on screen until a crossing begins, and a
+        // standing player's capture pose does not move at all, so re-rendering it on every frame redraws
+        // the whole destination scene to produce a bit-identical image. Refresh it only when it could
+        // differ. Retaining the scene reference itself stays unconditional, so the live path always
+        // renders from the newest frame regardless of when the image was last refreshed.
+        if (transition.status == Status.READY && !transition.warmRefreshDue(position, rotation)) {
+            transition.deadline = Util.getMillis() + 10_000;
+            return;
+        }
+        transition.warmPosition = position;
+        transition.warmRotation = rotation;
+        transition.warmCapturedAt = Util.getMillis();
+        render(transition, original, position, rotation, original.partialTick());
+    }
+
+    /**
+     * Whether the warm image could have changed since it was last taken.
+     * <p>
+     * Any pose change forces a refresh immediately. Otherwise the bound is one client tick, which is the
+     * granularity at which the destination world itself can change: block updates, sky and weather, and
+     * entity positions all advance on ticks, so an image at most one tick old cannot show anything the
+     * world did not contain. Sub-tick interpolation is not preserved, which is invisible here because a
+     * live crossing re-renders from the physical camera on every presented frame anyway, and a non-live
+     * concealment blits a single still frame over a loading screen.
+     */
+    private boolean warmRefreshDue(Vec3 position, Quaternionf rotation) {
+        if (warmPosition == null || warmRotation == null) return true;
+        if (Util.getMillis() - warmCapturedAt >= warmRefreshMs) return true;
+        // Exact pose equality would defeat the tick bound entirely while the camera moves, which is
+        // precisely when the saving is worth having. The bound used instead is half a block and two
+        // degrees: comfortably inside the two blocks and five degrees that afterWorldFrame already
+        // accepts between a blitted warm image and the physical camera behind it, so a warm image held
+        // for up to a tick can never be further from the truth than the handoff itself tolerates.
+        return warmPosition.distanceToSqr(position) > .25
+                || Math.abs(rotation.dot(warmRotation)) < Math.cos(Math.toRadians(2) / 2);
     }
 
     /** Looking up through a horizontal region can legitimately contain only sky. Prove that
@@ -331,6 +490,18 @@ public final class SecondaryTransition implements SkyesightTransition {
     private static void render(SecondaryTransition transition, SecondarySceneFrame original,
             Vec3 position, Quaternionf rotation, float partialTick) {
         var mc = Minecraft.getInstance();
+        // Phase timing, read only by dev tooling. Seven nanoTime calls around a whole scene render is
+        // far below the noise floor of what they measure, so leaving it unconditional costs less than
+        // the risk of profiling a build that behaves differently from the one that ships.
+        boolean presenting = transition.presenting();
+        int mode = presenting ? 1 : 0;
+        boolean poseMoved = lastRenderPosition[mode] == null || lastRenderRotation[mode] == null
+                || lastRenderPosition[mode].distanceToSqr(position) > 1.0e-8
+                || Math.abs(new Quaternionf(rotation).dot(lastRenderRotation[mode])) < 0.99999;
+        lastRenderPosition[mode] = position;
+        lastRenderRotation[mode] = new Quaternionf(rotation);
+        long profileStart = System.nanoTime();
+        long[] marks = new long[7];
         var saved = SecondarySceneOutputState.capture();
         capturing = true;
         try {
@@ -343,6 +514,7 @@ public final class SecondaryTransition implements SkyesightTransition {
             transition.image.bindWrite(true);
             RenderSystem.disableScissor();
             GL11.glDisable(GL11.GL_STENCIL_TEST);
+            marks[0] = System.nanoTime();
             var camera = new SkyesightInternalCamera();
             var perspective = mc.options.getCameraType();
             camera.minecraftCamera().setup(original.level(), mc.getCameraEntity(), !perspective.isFirstPerson(), perspective.isMirrored(), partialTick);
@@ -376,17 +548,27 @@ public final class SecondaryTransition implements SkyesightTransition {
             frame.diagnostics().setReusePlayerLoadedChunksForSameDim(original.view().diagnostics().reusePlayerLoadedChunksForSameDim());
             var scene = new SecondarySceneFrame(original.viewId(), original.level(), original.visualWorld(), frame,
                     original.context(), partialTick, transition.image, () -> {}, options);
+            marks[1] = System.nanoTime();
             SecondarySceneEnvironmentRenderer.renderBackground(scene, original.context().clouds());
+            marks[2] = System.nanoTime();
             if (!SecondarySceneRenderer.renderContents(scene)) {
                 transition.finish(Status.FALLBACK); return;
             }
+            marks[3] = System.nanoTime();
             if (transition.portal != null && transition.presenting() && transition.authoritative)
                 PortalDirectStencilRenderer.renderPrimaryPresentation(scene);
+            marks[4] = System.nanoTime();
             SkyesightCameraOutput.makeOpaque(transition.image);
+            marks[5] = System.nanoTime();
             if (transition.live) transition.visibleTerrain = SecondaryTerrainCoverage.visible(scene);
+            marks[6] = System.nanoTime();
             transition.destination = new Destination(original.level().dimension(), camera.position(), camera.rotation(), projection);
             if (!transition.presenting()) {
+                // The warm scene is re-captured every frame while READY; only the edge is a lifecycle
+                // moment worth recording, otherwise the trace ring holds nothing else.
+                boolean first = transition.status != Status.READY;
                 transition.status = Status.READY; transition.deadline = Util.getMillis() + 10_000;
+                if (first) trace("destinationSceneReady:" + transition.viewId);
             }
         } catch (RuntimeException failure) {
             transition.finish(Status.FALLBACK);
@@ -394,6 +576,21 @@ public final class SecondaryTransition implements SkyesightTransition {
         } finally {
             capturing = false;
             saved.restore();
+            long end = System.nanoTime();
+            double[] phase = new double[7];
+            long previous = profileStart;
+            for (int i = 0; i < marks.length; i++) {
+                // An unreached mark means the render bailed out early; charge that phase nothing.
+                long mark = marks[i] == 0 ? previous : marks[i];
+                phase[i] = (mark - previous) / 1_000_000.0;
+                previous = mark;
+            }
+            synchronized (PROFILES) {
+                PROFILES.addLast(new RenderProfile(presenting ? "LIVE" : "WARM", Util.getMillis(),
+                        (end - profileStart) / 1_000_000.0, phase[0], phase[1], phase[2], phase[3],
+                        phase[4], phase[5], phase[6], poseMoved));
+                while (PROFILES.size() > PROFILE_LIMIT) PROFILES.removeFirst();
+            }
         }
     }
 

@@ -50,7 +50,8 @@ public final class SkyesightDevBridgeActions {
                         .thenApply(status -> (JsonElement) merge(status, clientDemand())));
         SkyesightDevBridgeRegions.register();
         SkyesightDevBridgeProbes.register();
-        Skyesight.LOGGER.info("[Skyesight] MinecraftDevBridge actions registered: skyesight:portal_region_status, skyesight:view_status, skyesight:warmup_status, skyesight:define_test_region, skyesight:secondary_block");
+        SkyesightDevBridgeTransition.register();
+        Skyesight.LOGGER.info("[Skyesight] MinecraftDevBridge actions registered: skyesight:portal_region_status, skyesight:view_status, skyesight:warmup_status, skyesight:define_test_region, skyesight:secondary_block, skyesight:transition_status");
     }
 
     private static ResourceLocation id(String path) {

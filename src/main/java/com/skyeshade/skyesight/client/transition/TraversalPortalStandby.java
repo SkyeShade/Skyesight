@@ -27,6 +27,13 @@ public final class TraversalPortalStandby {
         HOT.put(ResourceLocation.parse(b), until);
     }
     public static Set<ResourceLocation> retained() { return Set.copyOf(HOT.keySet()); }
+    /** Remaining lease milliseconds per hot view, so reverse-crossing readiness is observable. */
+    public static Map<ResourceLocation, Long> leases() {
+        long now = Util.getMillis();
+        var out = new LinkedHashMap<ResourceLocation, Long>();
+        HOT.forEach((id, until) -> out.put(id, until - now));
+        return out;
+    }
     public static boolean contains(ResourceLocation id) { return HOT.containsKey(id); }
     public static void remove(String id) {
         HOT.remove(ResourceLocation.parse(id)); FAILED_WARMUPS.remove(ResourceLocation.parse(id));
@@ -65,8 +72,14 @@ public final class TraversalPortalStandby {
         lastWarm = now;
         var ids = List.copyOf(HOT.keySet());
         var portal = SkyesightPortalApi.getPortal(ids.get(Math.floorMod(cursor++, ids.size())).toString());
+        // Normally a presented aperture is assumed to warm itself, which holds for a wall portal seen
+        // from a distance. Standing at a horizontal seam the opening is edge-on, so the presented view
+        // compiles only a few sections -- not enough to be a usable destination once crossed. The one
+        // direction we are actually about to cross is therefore warmed from its wider mapped pose too.
+        boolean crossingCandidate = portal != null
+                && portal.id().toString().equals(TraversalPortalClient.preparedView());
         if (portal != null && !FAILED_WARMUPS.contains(portal.id())
-                && !PortalDirectStencilRenderer.hasPresentedPortal(portal.id())) {
+                && (crossingCandidate || !PortalDirectStencilRenderer.hasPresentedPortal(portal.id()))) {
             try { PortalDirectStencilRenderer.warmStandby(portal); }
             catch (RuntimeException failure) {
                 FAILED_WARMUPS.add(portal.id());

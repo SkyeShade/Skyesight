@@ -24,6 +24,94 @@ import static com.skyeshade.skyesight.client.portal.DirectStencilPortalRenderCon
 public final class SecondaryPortalCompositePass {
     private static final float PORTAL_Z_OFFSET = 0.001F;
 
+    /**
+     * Depth epsilon for the aperture mask draw, in depth-buffer units, applied toward the viewer.
+     * <p>
+     * The mask decides aperture coverage by depth-testing the portal plane against terrain already in the
+     * buffer, and the stencil it writes is the only thing standing between foreground geometry and the
+     * aperture depth clear. Where a horizontal region lies on the same plane as the block faces along it
+     * -- which {@code exactSeam()} guarantees, since it zeroes the world-space offsets so the seam stays
+     * exact for collision and traversal -- that comparison is a tie broken by rasterisation noise, and
+     * coverage drops out in bands. A small negative offset settles the tie in the portal's favour.
+     * <p>
+     * Deliberately a constant, with no slope factor. {@code glPolygonOffset}'s factor term multiplies the
+     * polygon's maximum depth slope, which for a region strip hundreds of blocks long is enormous when
+     * viewed obliquely; using it gave the portal an effectively unbounded depth advantage and it punched
+     * through walls and pillars that were plainly in front. A units-only offset is bounded by
+     * construction: it is exactly this many depth-buffer ULPs, whatever the aperture's size or angle, so
+     * geometry in front by more than that still wins.
+     * <p>
+     * This biases coverage only. The mask draw runs with colour and depth writes masked off, so nothing
+     * here moves the plane the player actually sees.
+     */
+    private static float apertureDepthBiasFactor = 0.0F;
+    private static float apertureDepthBiasUnits = -1.0F;
+
+    /**
+     * How close the camera must be to the portal plane before the mask draw clamps depth rather than
+     * clipping, in blocks.
+     * <p>
+     * Clamping exists so an aperture the eye is pressed against is not clipped away at the near plane, and
+     * measurement puts that need entirely inside the near-plane distance: at 0.05 blocks, clipping removes
+     * the aperture completely, while at 0.1 blocks and beyond clamping changes nothing. Outside this band
+     * clamping is actively harmful, because clamped fragments pass the depth test against everything.
+     * Four times the near plane leaves margin without re-entering the harmful regime.
+     */
+    private static final double APERTURE_DEPTH_CLAMP_DISTANCE = 0.2;
+
+    /** Overrides the computed clamp decision for diagnosis; null leaves it automatic. */
+    private static Boolean apertureDepthClampOverride;
+
+    public static void apertureDepthBias(float factor, float units) {
+        apertureDepthBiasFactor = factor;
+        apertureDepthBiasUnits = units;
+    }
+
+    public static float apertureDepthBiasFactor() { return apertureDepthBiasFactor; }
+
+    public static float apertureDepthBiasUnits() { return apertureDepthBiasUnits; }
+
+    public static void apertureDepthClampOverride(Boolean value) { apertureDepthClampOverride = value; }
+
+    public static Boolean apertureDepthClampOverride() { return apertureDepthClampOverride; }
+
+    /**
+     * Whether this mask draw needs depth clamping: only when the portal plane passes close enough to the
+     * eye that the aperture quad can cross the near plane.
+     */
+    private static boolean needsDepthClamp(Camera camera, PortalFrame portal) {
+        if (apertureDepthClampOverride != null) return apertureDepthClampOverride;
+        Vec3 normal = PortalFrameMath.normal(portal);
+        double distance = camera.getPosition().subtract(portal.position()).dot(normal);
+        return Math.abs(distance) <= APERTURE_DEPTH_CLAMP_DISTANCE;
+    }
+
+    /**
+     * Runs the aperture mask draw under the coverage epsilon, restoring whatever polygon-offset state the
+     * caller had. Terrain backends differ in what they leave enabled, so the previous state is read back
+     * rather than assumed to be the vanilla default.
+     */
+    private static void withApertureDepthBias(Runnable draw) {
+        if (apertureDepthBiasFactor == 0.0F && apertureDepthBiasUnits == 0.0F) {
+            draw.run();
+            return;
+        }
+        // Reading back the factor and units is only necessary in the rare case where a caller already had
+        // polygon offset enabled and would notice them being clobbered; the common path avoids the
+        // queries entirely and simply turns the state back off.
+        boolean enabled = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
+        float factor = enabled ? GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_FACTOR) : 0.0F;
+        float units = enabled ? GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_UNITS) : 0.0F;
+        GL11.glEnable(GL11.GL_POLYGON_OFFSET_FILL);
+        GL11.glPolygonOffset(apertureDepthBiasFactor, apertureDepthBiasUnits);
+        try {
+            draw.run();
+        } finally {
+            if (enabled) GL11.glPolygonOffset(factor, units);
+            else GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
+        }
+    }
+
     private SecondaryPortalCompositePass() {}
 
     public static void render(
@@ -291,7 +379,10 @@ public final class SecondaryPortalCompositePass {
             try {
                 // The aperture must survive the eye's near plane. This is only stencil
                 // coverage; finite destination geometry keeps its ordinary/exit clipping.
-                GL11.glEnable(GL32.GL_DEPTH_CLAMP);
+                // Clamping is a near-plane survival measure, not a general policy: outside that band it
+                // lets fragments behind the eye rasterise at the near depth and pass against everything.
+                if (needsDepthClamp(camera, portal)) GL11.glEnable(GL32.GL_DEPTH_CLAMP);
+                else GL11.glDisable(GL32.GL_DEPTH_CLAMP);
                 drawPortalMask(poseStack, camera, portal, stencilMask, viewId);
             } finally {
                 if (!depthClamp) GL11.glDisable(GL32.GL_DEPTH_CLAMP);
@@ -561,6 +652,16 @@ public final class SecondaryPortalCompositePass {
     }
 
     private static void drawPortalMask(
+            PoseStack poseStack,
+            Camera camera,
+            PortalFrame portal,
+            PortalStencilMask stencilMask,
+            ResourceLocation viewId
+    ) {
+        withApertureDepthBias(() -> drawPortalMaskGeometry(poseStack, camera, portal, stencilMask, viewId));
+    }
+
+    private static void drawPortalMaskGeometry(
             PoseStack poseStack,
             Camera camera,
             PortalFrame portal,
