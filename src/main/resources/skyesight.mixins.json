@@ -96,6 +96,7 @@
     "client.VertexBufferCloudDiagnosticMixin",
     "client.sodium.RenderSectionManagerMixin",
     "client.sodium.RenderSectionManagerRenderLayerDebugMixin",
+    "client.sodium.RenderSectionManagerRenderLayerDebugMixin08",
     "client.sodium.SodiumWorldRendererMixin"
   ],
   "injectors": {
