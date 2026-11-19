@@ -23,7 +23,17 @@ public final class SkyesightMixinPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName != null && mixinClassName.contains(".sodium.")) {
             LoadingModList loadingMods = LoadingModList.get();
-            return loadingMods != null && loadingMods.getModFileById(SkyesightSodiumCompat.SODIUM_MOD_ID) != null;
+            if (loadingMods == null || loadingMods.getModFileById(SkyesightSodiumCompat.SODIUM_MOD_ID) == null) {
+                return false;
+            }
+            // createTerrainRenderList changed its return type in Sodium 0.8, so its hook comes in two versions.
+            if (mixinClassName.endsWith(".RenderSectionManagerRenderLayerDebugMixin")) {
+                return !SkyesightSodiumCompat.isSodium08(SkyesightMixinPlugin.class.getClassLoader());
+            }
+            if (mixinClassName.endsWith(".RenderSectionManagerRenderLayerDebugMixin08")) {
+                return SkyesightSodiumCompat.isSodium08(SkyesightMixinPlugin.class.getClassLoader());
+            }
+            return true;
         }
         return true;
     }
