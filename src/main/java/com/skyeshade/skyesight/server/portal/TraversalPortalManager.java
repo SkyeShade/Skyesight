@@ -54,6 +54,8 @@ public final class TraversalPortalManager {
         var pair = PAIRS.get(id);
         return pair == null ? null : new PortalDefinition(id, pair.a, pair.b, pair.settings);
     }
+    /** Cheap rejection for callers on hot paths that only care whether any gameplay portal exists. */
+    public static boolean hasLinks() { return !PAIRS.isEmpty() || !PortalRegionManager.directions().isEmpty(); }
     /** Immutable directional geometry snapshot; never consult the client portal registry on a server. */
     public static List<SkyesightPortalRaycast.Link> links(ResourceKey<Level> dimension) {
         var cached = LINK_CACHE.get(dimension);

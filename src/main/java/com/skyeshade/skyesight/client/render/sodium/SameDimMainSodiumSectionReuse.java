@@ -3,10 +3,10 @@ package com.skyeshade.skyesight.client.render.sodium;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.SkyesightDebugConfig;
+import com.skyeshade.skyesight.client.compat.sodium.SodiumSectionCollectors;
 import it.unimi.dsi.fastutil.longs.Long2ReferenceMap;
 import net.caffeinemc.mods.sodium.client.render.chunk.ChunkRenderMatrices;
 import net.caffeinemc.mods.sodium.client.render.chunk.lists.SortedRenderLists;
-import net.caffeinemc.mods.sodium.client.render.chunk.lists.VisibleChunkCollector;
 import net.caffeinemc.mods.sodium.client.render.chunk.region.RenderRegion;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
@@ -397,8 +397,8 @@ public final class SameDimMainSodiumSectionReuse {
         int maxSection = level.getMaxSection();
         int ownedRadius = Math.max(0, portalOwnedRadius);
         int checkedRadius = Math.max(ownedRadius, reuseRadius);
-        VisibleChunkCollector solidCollector = new VisibleChunkCollector(nextBorrowFrameId());
-        VisibleChunkCollector cutoutCollector = new VisibleChunkCollector(nextBorrowFrameId());
+        Object solidCollector = SodiumSectionCollectors.create(nextBorrowFrameId());
+        Object cutoutCollector = SodiumSectionCollectors.create(nextBorrowFrameId());
         int solidSections = 0;
         int cutoutSections = 0;
 
@@ -419,11 +419,11 @@ public final class SameDimMainSodiumSectionReuse {
                     SectionPassInfo portalInfo = inspect(findSection(portalRenderer, sectionPos));
 
                     if (mainInfo.solid() && !portalInfo.solid()) {
-                        solidCollector.visit(mainSection);
+                        SodiumSectionCollectors.visit(solidCollector, mainSection);
                         solidSections++;
                     }
                     if (mainInfo.cutout() && !portalInfo.cutout()) {
-                        cutoutCollector.visit(mainSection);
+                        SodiumSectionCollectors.visit(cutoutCollector, mainSection);
                         cutoutSections++;
                     }
                 }
@@ -431,8 +431,8 @@ public final class SameDimMainSodiumSectionReuse {
         }
 
         return new BorrowLists(
-                solidCollector.createRenderLists(viewport),
-                cutoutCollector.createRenderLists(viewport),
+                SodiumSectionCollectors.createRenderLists(solidCollector, viewport),
+                SodiumSectionCollectors.createRenderLists(cutoutCollector, viewport),
                 solidSections,
                 cutoutSections
         );

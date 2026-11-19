@@ -163,6 +163,11 @@ public final class PortalDirectStencilRenderer {
         return contextCount - PORTAL_VIEW_CONTEXTS.size();
     }
 
+    /** The view's retained scene context, for a caller composing its world outside the aperture pass. */
+    public static SecondaryViewContext viewContext(RegisteredPortalView portal) {
+        return registeredRenderView(portal).renderView().viewContext();
+    }
+
     /** Compile into the direction's existing visual backend, without a visible aperture draw. */
     public static void warmStandby(RegisteredPortalView portal) {
         var minecraft = Minecraft.getInstance();
@@ -189,6 +194,12 @@ public final class PortalDirectStencilRenderer {
                     var rotation = PortalTraversalMath.rotation(portal.source().rotation(), portal.target().rotation());
                     camera.setPositionPublic(PortalTraversalMath.position(portal.source(), portal.target(), main.getPosition()));
                     camera.setRotationPublic(rotation.mul(new Quaternionf(main.rotation())).normalize());
+                } else if (portal.target().dimension().equals(minecraft.level.dimension())) {
+                    // A return direction armed ahead of the crossing looks back into the dimension the
+                    // player is still standing in, so the pose it will be seen from is the player's own.
+                    var main = minecraft.gameRenderer.getMainCamera();
+                    camera.setPositionPublic(main.getPosition());
+                    camera.setRotationPublic(new Quaternionf(main.rotation()));
                 }
                 radius = region.renderRadiusChunks();
             }

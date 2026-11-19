@@ -1,5 +1,6 @@
 package com.skyeshade.skyesight.mixin.client.sodium;
 
+import com.skyeshade.skyesight.client.compat.sodium.SodiumSectionCollectors;
 import com.skyeshade.skyesight.client.render.PortalSecondaryWorldRenderer;
 import com.skyeshade.skyesight.client.render.SkyesightViewDistanceScope;
 import com.skyeshade.skyesight.client.render.sodium.SkyesightSodiumRenderContext;
@@ -7,7 +8,6 @@ import it.unimi.dsi.fastutil.longs.Long2ReferenceMap;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSection;
 import net.caffeinemc.mods.sodium.client.render.chunk.RenderSectionManager;
 import net.caffeinemc.mods.sodium.client.render.chunk.lists.SortedRenderLists;
-import net.caffeinemc.mods.sodium.client.render.chunk.lists.VisibleChunkCollector;
 import net.caffeinemc.mods.sodium.client.render.viewport.Viewport;
 import net.minecraft.client.Camera;
 import net.minecraft.core.SectionPos;
@@ -50,7 +50,7 @@ public abstract class RenderSectionManagerRenderLayerDebugMixin {
         int radius = SkyesightViewDistanceScope.resolve(
                 PortalSecondaryWorldRenderer.sodiumForceRemoteRenderListRadius());
         int forcedFrame = frame + 1_000_000;
-        VisibleChunkCollector collector = new VisibleChunkCollector(forcedFrame);
+        Object collector = SodiumSectionCollectors.create(forcedFrame);
 
         try (SkyesightSodiumRenderContext.Scope ignored =
                      SkyesightSodiumRenderContext.pushForceRenderListConstruction()) {
@@ -63,12 +63,16 @@ public abstract class RenderSectionManagerRenderLayerDebugMixin {
                 }
 
                 if (section.isBuilt() && (section.getFlags() & 1) != 0) {
-                    collector.visit(section);
+                    SodiumSectionCollectors.visit(collector, section);
                 }
             }
         }
 
-        this.renderLists = collector.createRenderLists(viewport);
+        SortedRenderLists lists = SodiumSectionCollectors.installForFrame(
+                (RenderSectionManager) (Object) this, collector, viewport);
+        if (lists != null) {
+            this.renderLists = lists;
+        }
     }
 
 }

@@ -16,6 +16,7 @@ import org.joml.Vector3f;
  */
 public final class DirectStencilPortalMath {
     private static final double CLIP_PLANE_OFFSET = 0.001D;
+    private static final double EXACT_SEAM_CLIP_BACKOFF = 0.002D;
 
     private DirectStencilPortalMath() {}
 
@@ -76,12 +77,14 @@ public final class DirectStencilPortalMath {
 
     private static SkyesightClipPlane exitClipPlane(PortalFrame exitPortal, int side) {
         Vec3 normal = normal(exitPortal).scale(side);
+        // An ordinary portal pushes the clip plane into the destination so nothing behind the exit
+        // leaks through. An exact seam is coplanar with the block faces along it, so a plane at the
+        // seam itself clips exactly the faces that close the destination off: the top of a block
+        // standing in the opening disappears and the block reads as hollow. Pull the plane back
+        // toward the viewer instead, by less than anything visible, so those faces are kept.
+        double offset = exitPortal.exactSeam() ? -EXACT_SEAM_CLIP_BACKOFF : CLIP_PLANE_OFFSET;
         return new SkyesightClipPlane(
-                exitPortal.position().add(
-                        normal.x() * (exitPortal.exactSeam()?0:CLIP_PLANE_OFFSET),
-                        normal.y() * (exitPortal.exactSeam()?0:CLIP_PLANE_OFFSET),
-                        normal.z() * (exitPortal.exactSeam()?0:CLIP_PLANE_OFFSET)
-                ),
+                exitPortal.position().add(normal.x() * offset, normal.y() * offset, normal.z() * offset),
                 normal
         );
     }

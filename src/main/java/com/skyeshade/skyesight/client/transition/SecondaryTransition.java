@@ -554,6 +554,8 @@ public final class SecondaryTransition implements SkyesightTransition {
             if (!SecondarySceneRenderer.renderContents(scene)) {
                 transition.finish(Status.FALLBACK); return;
             }
+            if (transition.live && transition.presenting())
+                renderBehindSeam(transition, original, position, rotation, projection, partialTick, width, height);
             marks[3] = System.nanoTime();
             if (transition.portal != null && transition.presenting() && transition.authoritative)
                 PortalDirectStencilRenderer.renderPrimaryPresentation(scene);
@@ -594,6 +596,70 @@ public final class SecondaryTransition implements SkyesightTransition {
         }
     }
 
+    /** +1 when the level lies wholly above this horizontal endpoint plane, -1 when wholly below, else 0. */
+    private static int stackedSide(com.skyeshade.skyesight.api.PortalEndpoint endpoint, Level level) {
+        if (Math.abs(PortalTraversalMath.normal(endpoint).y) < 1 - 1e-6) return 0;
+        if (Math.abs(endpoint.center().y - level.getMinBuildHeight()) < 1e-6) return 1;
+        if (Math.abs(endpoint.center().y - level.getMaxBuildHeight()) < 1e-6) return -1;
+        return 0;
+    }
+
+    /**
+     * Draws the world on the other side of a stacked seam into the live image.
+     * <p>
+     * The live scene is the destination alone until the aperture pass can run, and that pass needs the
+     * authoritative player and an eye already past the plane. Neither holds for the frames that matter
+     * most. A predicted crossing presents before the server answers, and the server's answer is decided on
+     * tick positions, so it routinely lands while the interpolated eye is still short of the plane. In
+     * both cases a player looking back the way they came saw the destination's empty side: a black frame
+     * on every upward crossing.
+     * <p>
+     * Where the seam is the build limit of both dimensions, each world lies wholly on its own side of the
+     * plane, so nothing needs clipping: the departed world is drawn from the same eye into the same depth
+     * buffer and the two halves meet at the seam, whichever side the eye is on.
+     */
+    private static void renderBehindSeam(SecondaryTransition t, SecondarySceneFrame front, Vec3 position,
+            Quaternionf rotation, Matrix4f projection, float partialTick, int width, int height) {
+        if (t.portal == null) return;
+        int frontSide = stackedSide(t.portal.target(), front.level());
+        if (frontSide == 0) return;
+        // Once the eye has authoritatively arrived, the ordinary aperture pass owns the far side.
+        if (t.authoritative && (position.y - t.portal.target().center().y) * frontSide >= 0) return;
+        RegisteredPortalView back = null;
+        for (var candidate : SkyesightPortalApi.getAllPortals())
+            if (!candidate.id().equals(t.viewId) && Objects.equals(candidate.groupId(), t.portal.groupId())
+                    && candidate.source().dimension().equals(t.portal.target().dimension())
+                    && candidate.target().dimension().equals(t.portal.source().dimension())) { back = candidate; break; }
+        if (back == null) return;
+        var world = SkyesightVisualWorldManager.get(back.id());
+        if (world == null || world.isClosed() || !world.environmentReady()
+                || stackedSide(back.target(), world.level()) != -frontSide) return;
+        var mc = Minecraft.getInstance();
+        var camera = new SkyesightInternalCamera();
+        var perspective = mc.options.getCameraType();
+        camera.minecraftCamera().setup(world.level(), mc.getCameraEntity(), !perspective.isFirstPerson(), perspective.isMirrored(), partialTick);
+        camera.setPosition(PortalTraversalMath.position(back.source(), back.target(), position));
+        var turned = PortalTraversalMath.rotation(back.source().rotation(), back.target().rotation()).mul(new Quaternionf(rotation));
+        camera.setRotation(turned);
+        var model = new Matrix4f().rotation(new Quaternionf(turned).conjugate());
+        var frame = new SecondaryViewFrame(camera.minecraftCamera(), t.image, width, height,
+                projection, model, projection, SkyesightFrustumFactory.create(camera.minecraftCamera(), model, projection));
+        var settings = back.renderSettings();
+        var region = com.skyeshade.skyesight.client.portal.PortalRegionClient.definition(back.id());
+        int radius = region == null ? settings.terrainChunkRadius() : region.renderRadiusChunks();
+        frame.diagnostics().setRenderToCurrentTarget(true);
+        frame.diagnostics().setCameraView(true);
+        frame.diagnostics().setRenderTerrain(settings.renderTerrain());
+        frame.diagnostics().setRenderTranslucent(settings.renderTranslucent());
+        frame.diagnostics().setEntityWatchRegionId(back.id());
+        frame.diagnostics().setTerrainChunkRadius(radius);
+        var options = new SecondarySceneOptions(radius, settings.entityChunkRadius(), settings.blockEntityChunkRadius(),
+                settings.renderTerrain(), settings.renderTranslucent(), settings.renderBlockEntities(),
+                settings.renderEntities(), settings.renderParticles());
+        SecondarySceneRenderer.renderContents(new SecondarySceneFrame(back.id(), world.level(), world, frame,
+                PortalDirectStencilRenderer.viewContext(back), partialTick, t.image, () -> {}, options));
+    }
+
     public static void incomingDimension(ResourceKey<Level> dimension) {
         trace("incomingDimension");
         if (active != null && active.presenting() && !active.destination.dimension().equals(dimension))
@@ -618,6 +684,9 @@ public final class SecondaryTransition implements SkyesightTransition {
         var mc = Minecraft.getInstance();
         if (t == null || !t.presenting() || !t.authoritative || mc.level == null || mc.player == null
                 || !mc.level.dimension().equals(t.destination.dimension())) return;
+        // The physical frame is drawn from the same interpolated eye. Until that eye has passed the
+        // plane it shows the empty side of the destination, so it cannot take over yet.
+        if (TraversalPortalClient.awaitingArrivalEye()) return;
         // Consecutive readiness must be established anew after any failed physical frame.
         int previousReadyFrames = t.coverageReadyFrames;
         t.coverageReadyFrames = 0;

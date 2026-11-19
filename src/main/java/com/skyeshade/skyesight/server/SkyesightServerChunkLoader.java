@@ -179,10 +179,15 @@ public final class SkyesightServerChunkLoader {
             var key = e.getKey();
             var v = e.getValue();
             var player = server.getPlayerList().getPlayer(key.player);
-            if (player != null && server.getTickCount() % 20 == 0 && coreReady(player, key.view)) {
+            // The client treats a view as unusable until its first environment snapshot arrives, so a new
+            // view must not also wait out the remainder of the one-second refresh interval for it.
+            if (player != null && (server.getTickCount() % 20 == 0 || !v.environmentSent) && coreReady(player, key.view)) {
                 PortalSimulationCoordinator.update(player, key.view, v.dimension, v.x, v.z, v.radius);
                 var watch = SkyesightServerViewTracker.getWatch(player, key.view);
-                if (watch != null) SkyesightServerEnvironmentSender.send(player, watch, server.getLevel(v.dimension));
+                if (watch != null) {
+                    SkyesightServerEnvironmentSender.send(player, watch, server.getLevel(v.dimension));
+                    v.environmentSent = true;
+                }
             }
         }
         if (Boolean.getBoolean("skyesight.debug.remoteLoads") && server.getTickCount() % 20 == 0)
@@ -299,6 +304,7 @@ public final class SkyesightServerChunkLoader {
         final long generation;
         final String ticket;
         int x, z, priorityX, priorityZ, radius = -1, lastRequestTick;
+        boolean environmentSent;
         RemoteChunkRings order;
         final Set<ChunkPos> owned = new HashSet<>(), inFlight = new HashSet<>(), delivered = new HashSet<>();
         final Map<ChunkPos, Long> pending = new HashMap<>();

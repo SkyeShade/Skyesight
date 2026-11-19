@@ -106,9 +106,12 @@ public final class PortalRegionClient {
             if(p.definition()==null) continue;
             for(boolean reverse:new boolean[]{false,true}) {
                 var d=reverse?REVERSED.get(p.id()):p.definition(); var id=SkyesightPortalRegionPayload.viewId(p.id(),reverse);
-                if(d==null || !d.source().dimension().equals(mc.level.dimension())) { remove(id); continue; }
+                if(d==null) { remove(id); continue; }
+                boolean observed=d.source().dimension().equals(mc.level.dimension());
+                var observer=observed?camera:returnObserver(d,reverse?p.definition():REVERSED.get(p.id()),mc,camera);
+                if(observer==null) { remove(id); continue; }
                 var old=WINDOWS.get(id);
-                var window=PortalRegionWindow.at(d,camera,mc.player==null?net.minecraft.world.phys.Vec3.ZERO:mc.player.getDeltaMovement(),old);
+                var window=PortalRegionWindow.at(d,observer,!observed||mc.player==null?net.minecraft.world.phys.Vec3.ZERO:mc.player.getDeltaMovement(),old);
                 if(window==null) { remove(id); continue; }
                 var center=window.center(d);
                 var source=d.source().endpoint(id.toString(),center,64);
@@ -122,10 +125,11 @@ public final class PortalRegionClient {
                 } else SkyesightPortalRegistry.moveRegionWindow(id,source,target,mask);
                 WINDOWS.put(id,window);
                 if(d.behavior()==PortalBehavior.TRAVERSABLE)
-                    // Only refresh the observed direction. The old side expires normally
-                    // after departure, rather than watching a stale location indefinitely.
+                    // Only refresh a direction that has a window this frame: the observed one, and the
+                    // return one while armed. A departed side expires normally, rather than watching a
+                    // stale location indefinitely.
                     com.skyeshade.skyesight.client.transition.TraversalPortalStandby.touch(id.toString(),id.toString());
-                STREAM_CENTERS.put(id,new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(window.mappedWarmCenter(d,camera))));
+                STREAM_CENTERS.put(id,new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(window.mappedWarmCenter(d,observer))));
                 // Warm observers even when their aperture is outside the camera frustum. An
                 // empty renewal preserves the existing watch instead of letting its lease expire.
                 com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester.requestChunksFor(
@@ -133,6 +137,30 @@ public final class PortalRegionClient {
                 com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester.keepAlive(id);
             }
         }
+    }
+    /**
+     * Where to window the return direction from while the player is still on the near side, or null to
+     * leave it unarmed.
+     * <p>
+     * A crossing swaps the physical level, and whatever part of the player is still behind the seam is then
+     * collided and picked through the return direction's visual world. Creating that view only once its
+     * source dimension becomes the physical one leaves it without chunks or environment for the first
+     * second after every cold crossing: nothing behind the seam is solid, a block cannot be placed there,
+     * and a player pillaring up falls straight back through. Arming it on the same approach that prepares
+     * the outbound transition means the world behind the player already exists when the swap lands.
+     * <p>
+     * The observer is put on the plane itself. The player is on the far side of this direction's source,
+     * which sidedness would otherwise reject, and only the in-plane position matters to the window.
+     */
+    private static net.minecraft.world.phys.Vec3 returnObserver(PortalRegionDefinition d,PortalRegionDefinition outbound,
+            Minecraft mc,net.minecraft.world.phys.Vec3 camera) {
+        if(outbound==null || mc.player==null || d.behavior()!=PortalBehavior.TRAVERSABLE
+                || !outbound.source().dimension().equals(mc.level.dimension())) return null;
+        var eye=mc.player.getEyePosition();
+        double approach=Math.min(outbound.activationDistance(),Math.max(12,mc.player.getDeltaMovement().length()*20));
+        if(Math.abs(outbound.source().local(eye).z)>=approach || !outbound.containsWorld(eye)) return null;
+        var local=d.source().local(outbound.mapPosition(camera));
+        return d.source().world(local.x,local.y,0);
     }
     public static Map<ResourceLocation,PortalRegionWindow> windows() { return Map.copyOf(WINDOWS); }
     @SubscribeEvent public static void commands(net.neoforged.neoforge.client.event.RegisterClientCommandsEvent e) {

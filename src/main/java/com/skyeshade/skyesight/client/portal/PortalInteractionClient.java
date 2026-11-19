@@ -227,9 +227,38 @@ public final class PortalInteractionClient {
         if (ray.end() == SkyesightPortalRaycast.End.HIT && !mc.player.isHandsBusy()) {
             var event = ClientHooks.onClickInput(1, mc.options.keyUse, InteractionHand.MAIN_HAND);
             if (!event.isCanceled()) send(ray, SkyesightPortalInteractionPayload.Action.USE);
-            if (event.shouldSwingHand()) mc.player.swing(InteractionHand.MAIN_HAND);
+            if (event.shouldSwingHand() && !placementObstructed(ray)) mc.player.swing(InteractionHand.MAIN_HAND);
         }
         return true;
+    }
+
+    /**
+     * Whether the block this use would place is refused because an entity is in the way, asked the same
+     * way the server will ask it. The use is still sent, since the clicked block may have an interaction
+     * of its own, but vanilla does not swing for a refused placement and neither should this.
+     */
+    private static boolean placementObstructed(SkyesightPortalRaycast.Result ray) {
+        var mc = Minecraft.getInstance();
+        if (!(ray.hit() instanceof BlockHitResult hit) || selectedLevel == null || ray.chain().isEmpty()) return false;
+        var step = ray.chain().getFirst();
+        var link = TraversalPortalClient.interactionLinks(mc.level.dimension()).stream()
+                .filter(l -> l.id().equals(step.portal()) && l.revision() == step.revision()).findFirst().orElse(null);
+        if (link == null) return false;
+        for (var hand : InteractionHand.values()) {
+            var stack = mc.player.getItemInHand(hand);
+            if (stack.isEmpty()) continue;
+            if (!(stack.getItem() instanceof net.minecraft.world.item.BlockItem item)) return false;
+            var context = new net.minecraft.world.item.context.BlockPlaceContext(selectedLevel, mc.player, hand, stack, hit) {};
+            if (!context.canPlace()) return false;
+            var state = item.getBlock().getStateForPlacement(context);
+            if (state == null) return false;
+            // A cell on this side of a seam is owned by the physical level, as on the server.
+            var own = com.skyeshade.skyesight.portal.PortalSeamPlacement.sourceCell(link, context.getClickedPos(), mc.player.getEyePosition());
+            Level level = own == null ? selectedLevel : mc.level;
+            var pos = own == null ? context.getClickedPos() : own;
+            return !level.isUnobstructed(state, pos, CollisionContext.of(mc.player));
+        }
+        return false;
     }
 
     private static void send(SkyesightPortalRaycast.Result ray, SkyesightPortalInteractionPayload.Action action) {

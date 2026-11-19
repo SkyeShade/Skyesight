@@ -112,6 +112,7 @@ public final class TraversalPortalClient {
         PortalCollisions.clientAccess(new PortalCollisions.ClientAccess() {
             public Iterable<SkyesightPortalRaycast.Link> links(Level source) { return interactionLinks(source.dimension()); }
             public Level destination(SkyesightPortalRaycast.Link link) { return PortalInteractionClient.destination(link); }
+            public Level physical() { return Minecraft.getInstance().level; }
             public boolean loaded(Level level,AABB box) {
                 return level instanceof ClientLevel client && PortalInteractionClient.loaded(client,
                         new Vec3(box.minX,box.minY,box.minZ),new Vec3(box.maxX,box.maxY,box.maxZ));
@@ -391,11 +392,16 @@ public final class TraversalPortalClient {
     /** Identifies first-person entry context; only that portal's transformed duplicate may be hidden. */
     public static boolean suppressEntrySelf(ResourceLocation id) {
         var mc = Minecraft.getInstance();
-        if (id == null || mc.player == null || !mc.options.getCameraType().isFirstPerson()
-                || !id.toString().equals(selected)) return false;
+        if (id == null || mc.player == null || !mc.options.getCameraType().isFirstPerson()) return false;
+        // A region is crossed eye-first, so the body is still behind the seam when the level swaps, and
+        // the direction it is then seen through is the guarded exit, not the selected candidate. Without
+        // this the player looks down into their own torso until the return direction is selected again.
+        boolean region = com.skyeshade.skyesight.client.portal.PortalRegionClient.definition(id) != null;
+        if (!id.toString().equals(selected) && !region) return false;
         var status = prepared == null ? SkyesightTransition.Status.PREPARING : prepared.status();
-        if (status == SkyesightTransition.Status.PREDICTING || status == SkyesightTransition.Status.PRESENTING) return true;
-        var portal = SkyesightPortalApi.getPortal(selected);
+        if (id.toString().equals(selected)
+                && (status == SkyesightTransition.Status.PREDICTING || status == SkyesightTransition.Status.PRESENTING)) return true;
+        var portal = SkyesightPortalApi.getPortal(id.toString());
         if (portal == null || !portal.active() || !portal.source().dimension().equals(mc.player.level().dimension())) return false;
         var link = interactionLinks(portal.source().dimension()).stream().filter(l -> l.id().equals(id)).findFirst().orElse(null);
         // Use exactly the existing render-feature intersection, not an eye-distance gate.

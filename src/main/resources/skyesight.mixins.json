@@ -25,6 +25,7 @@
     "common.ClientboundRotateHeadPacketAccessor",
     "common.EntityDimensionContextMixin",
     "common.EntityGetterPortalPlayerQueryMixin",
+    "common.EntityGetterPortalObstructionMixin",
     "common.LivingEntityAnimationAccessor",
     "common.LivingEntityWalkAnimationAccessor",
     "common.SynchedEntityDataAccessor",

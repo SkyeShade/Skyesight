@@ -19,6 +19,22 @@ import org.spongepowered.asm.mixin.Unique;
 @Mixin(GameRenderer.class)
 public abstract class GameRendererTransitionMixin {
     @Unique private boolean skyesight$physicalRendered;
+    @Unique private int skyesight$handLight;
+    // The hand is lit from the physical level at the eye. Around a region seam the eye is routinely
+    // somewhere that level has no light for: past its build limit just before the swap, and in a chunk
+    // that has not arrived just after it. Both read as light 0, so the hand flashed dark on every
+    // crossing. Keep the last light it really had until the level can answer again.
+    @WrapOperation(method = "renderItemInHand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;getPackedLightCoords(Lnet/minecraft/world/entity/Entity;F)I"))
+    private int skyesight$handLight(net.minecraft.client.renderer.entity.EntityRenderDispatcher dispatcher,
+            net.minecraft.world.entity.Entity entity, float partialTick, Operation<Integer> original) {
+        if (!com.skyeshade.skyesight.client.portal.PortalRegionClient.windows().isEmpty()) {
+            var pos = net.minecraft.core.BlockPos.containing(entity.getLightProbePosition(partialTick));
+            var level = entity.level();
+            if (level.isOutsideBuildHeight(pos) || !level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)
+                    || SecondaryTransition.concealsLoadingScreen()) return skyesight$handLight;
+        }
+        return skyesight$handLight = original.call(dispatcher, entity, partialTick);
+    }
     @Inject(method = "render", at = @At("HEAD"))
     private void skyesight$frameStart(CallbackInfo ci) {
         TraversalPortalClient.beforePresentation();

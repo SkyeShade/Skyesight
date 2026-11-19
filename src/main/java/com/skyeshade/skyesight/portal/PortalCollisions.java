@@ -27,12 +27,19 @@ public final class PortalCollisions {
         Level destination(Link link);
 
         boolean loaded(Level level, AABB box);
+
+        /** The level the client's own entities live in, or null when not in a world. */
+        Level physical();
     }
 
     private static ClientAccess client;
 
     public static void clientAccess(ClientAccess access) {
         client = access;
+    }
+
+    public static ClientAccess clientAccess() {
+        return client;
     }
 
     private record Side(ResourceKey<Level> dimension,
