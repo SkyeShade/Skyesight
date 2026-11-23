@@ -1,6 +1,5 @@
 package com.skyeshade.skyesight.mixin;
 
-import com.skyeshade.skyesight.client.compat.sodium.SkyesightSodiumCompat;
 import net.neoforged.fml.loading.LoadingModList;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -19,19 +18,28 @@ public final class SkyesightMixinPlugin implements IMixinConfigPlugin {
         return null;
     }
 
+    /**
+     * True on Sodium 0.8+, where createTerrainRenderList returns a boolean and needs its own hook. Reads the class
+     * file instead of loading it; the plugin runs on both sides and must not touch client classes, ours included.
+     */
+    private static boolean isSodium08() {
+        return SkyesightMixinPlugin.class.getClassLoader()
+                .getResource("net/caffeinemc/mods/sodium/client/render/chunk/lists/OcclusionSectionCollector.class") != null;
+    }
+
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName != null && mixinClassName.contains(".sodium.")) {
             LoadingModList loadingMods = LoadingModList.get();
-            if (loadingMods == null || loadingMods.getModFileById(SkyesightSodiumCompat.SODIUM_MOD_ID) == null) {
+            if (loadingMods == null || loadingMods.getModFileById("sodium") == null) {
                 return false;
             }
             // createTerrainRenderList changed its return type in Sodium 0.8, so its hook comes in two versions.
             if (mixinClassName.endsWith(".RenderSectionManagerRenderLayerDebugMixin")) {
-                return !SkyesightSodiumCompat.isSodium08(SkyesightMixinPlugin.class.getClassLoader());
+                return !isSodium08();
             }
             if (mixinClassName.endsWith(".RenderSectionManagerRenderLayerDebugMixin08")) {
-                return SkyesightSodiumCompat.isSodium08(SkyesightMixinPlugin.class.getClassLoader());
+                return isSodium08();
             }
             return true;
         }
