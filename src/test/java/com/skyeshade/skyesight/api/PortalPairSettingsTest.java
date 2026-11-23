@@ -28,7 +28,7 @@ class PortalPairSettingsTest {
         var b = PortalEndpoint.of("b", Level.NETHER, new Vec3(1000, 70, 4), Direction.NORTH, 5, 5);
         var settings = PortalPairSettings.defaults().withApertures(shape, shape)
                 .withSides(PortalSidedness.BACK_ONLY, PortalSidedness.FRONT_ONLY)
-                .withDirectionality(PortalDirectionality.A_TO_B);
+                .withDirectionality(PortalDirectionality.A_TO_B).withEntitySplicing(true);
         var p = SkyesightPortalPairPayload.define(UUID.randomUUID(), 47, a, b, settings);
         var buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
         try {

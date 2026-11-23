@@ -49,7 +49,7 @@
     "client.ClientPacketListenerPortalBlockUpdateMixin",
     "client.EntityRenderDispatcherAccessor",
     "client.EntityRendererNameTagMixin",
-    "client.EntitySliceDebugMixin",
+    "client.EntityPortalSplicingMixin",
     "client.GameRendererMainCameraMixin",
     "client.GameRendererSecondaryCameraSetupMixin",
     "client.GameRendererSetupInvoker",

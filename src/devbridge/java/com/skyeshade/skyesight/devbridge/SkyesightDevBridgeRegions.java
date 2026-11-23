@@ -64,7 +64,9 @@ final class SkyesightDevBridgeRegions {
         }
         var a = endpoint(params, "a", server);
         var b = endpoint(params, "b", server);
-        com.skyeshade.skyesight.server.portal.PortalPairManager.registerPair(server, owner, a, b);
+        com.skyeshade.skyesight.server.portal.PortalPairManager.registerPair(server, owner, a, b,
+                com.skyeshade.skyesight.api.PortalPairSettings.defaults()
+                        .withEntitySplicing(params.has("entitySplicing") && params.get("entitySplicing").getAsBoolean()));
         var out = new JsonObject();
         out.addProperty("pair", owner.toString());
         out.addProperty("aDimension", a.dimension().location().toString());
@@ -173,7 +175,8 @@ final class SkyesightDevBridgeRegions {
         PortalRegionDefinition definition;
         try {
             definition = new PortalRegionDefinition(id, source, destination, shape, sidedness, bidirectional,
-                    number(params, "activationDistance", 64), renderRadius, entityRadius, simulationRadius, window);
+                    number(params, "activationDistance", 64), renderRadius, entityRadius, simulationRadius, window,
+                    params.has("entitySplicing") && params.get("entitySplicing").getAsBoolean());
         } catch (IllegalArgumentException e) {
             throw new ActionException("bad_request", e.getMessage());
         }
@@ -192,6 +195,7 @@ final class SkyesightDevBridgeRegions {
         out.addProperty("spanU", span);
         out.addProperty("halfV", halfV);
         out.addProperty("sidedness", sidedness.name());
+        out.addProperty("entitySplicing", definition.entitySplicing());
         out.addProperty("bidirectional", bidirectional);
         out.addProperty("visibleSize", visibleSize);
         out.addProperty("warmMargin", warmMargin);

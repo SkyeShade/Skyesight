@@ -94,7 +94,8 @@ class PortalRegionTest {
     }
     @Test void regionDefinitionAndRemovalRoundTripOnWire() {
         for(var p:List.of(new com.skyeshade.skyesight.network.SkyesightPortalRegionPayload(region(2000).id(),7,region(2000)),
-                new com.skyeshade.skyesight.network.SkyesightPortalRegionPayload(region(2000).id(),8,null))) {
+                new com.skyeshade.skyesight.network.SkyesightPortalRegionPayload(region(2000).id(),8,null),
+                new com.skyeshade.skyesight.network.SkyesightPortalRegionPayload(region(2000).id(),9,region(2000).withEntitySplicing(true)))) {
             var buffer=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),net.minecraft.core.RegistryAccess.EMPTY);
             try {
                 var codec=com.skyeshade.skyesight.network.SkyesightPortalRegionPayload.STREAM_CODEC;

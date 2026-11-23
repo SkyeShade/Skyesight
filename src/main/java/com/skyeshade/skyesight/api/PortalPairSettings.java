@@ -4,12 +4,22 @@ import java.util.Objects;
 
 /**
  * Server-owned pair policy; the aperture is also the authoritative rendering mask.
+ * <p>
+ * {@code entitySplicing} draws the part of an entity that pokes through one endpoint coming out of the
+ * other. It is render-only and off by default.
  */
 public record PortalPairSettings(PortalAperture apertureA, PortalAperture apertureB,
                                  PortalRenderSettings renderA, PortalRenderSettings renderB,
                                  boolean renderBackface, String sourceTag,
                                  PortalSidedness sidednessA, PortalSidedness sidednessB,
-                                 PortalDirectionality directionality) {
+                                 PortalDirectionality directionality, boolean entitySplicing) {
+    public PortalPairSettings(PortalAperture apertureA, PortalAperture apertureB,
+                              PortalRenderSettings renderA, PortalRenderSettings renderB,
+                              boolean renderBackface, String sourceTag,
+                              PortalSidedness sidednessA, PortalSidedness sidednessB,
+                              PortalDirectionality directionality) {
+        this(apertureA, apertureB, renderA, renderB, renderBackface, sourceTag, sidednessA, sidednessB, directionality, false);
+    }
     public PortalPairSettings(PortalAperture apertureA, PortalAperture apertureB,
                               PortalRenderSettings renderA, PortalRenderSettings renderB,
                               boolean renderBackface, String sourceTag) {
@@ -39,15 +49,15 @@ public record PortalPairSettings(PortalAperture apertureA, PortalAperture apertu
     }
 
     public PortalPairSettings withApertures(PortalAperture a, PortalAperture b) {
-        return new PortalPairSettings(a, b, renderA, renderB, renderBackface, sourceTag, sidednessA, sidednessB, directionality);
+        return new PortalPairSettings(a, b, renderA, renderB, renderBackface, sourceTag, sidednessA, sidednessB, directionality, entitySplicing);
     }
 
     public PortalPairSettings withRenderSettings(PortalRenderSettings a, PortalRenderSettings b) {
-        return new PortalPairSettings(apertureA, apertureB, a, b, renderBackface, sourceTag, sidednessA, sidednessB, directionality);
+        return new PortalPairSettings(apertureA, apertureB, a, b, renderBackface, sourceTag, sidednessA, sidednessB, directionality, entitySplicing);
     }
 
     public PortalPairSettings withSourceTag(String sourceTag) {
-        return new PortalPairSettings(apertureA, apertureB, renderA, renderB, renderBackface, sourceTag, sidednessA, sidednessB, directionality);
+        return new PortalPairSettings(apertureA, apertureB, renderA, renderB, renderBackface, sourceTag, sidednessA, sidednessB, directionality, entitySplicing);
     }
 
     public PortalPairSettings withRenderBackface(boolean renderBackface) {
@@ -57,13 +67,20 @@ public record PortalPairSettings(PortalAperture apertureA, PortalAperture apertu
 
     public PortalSidedness sides(boolean fromA) { return fromA ? sidednessA : sidednessB; }
 
+    public PortalAperture aperture(boolean fromA) { return fromA ? apertureA : apertureB; }
+
     public PortalPairSettings withSides(PortalSidedness a, PortalSidedness b) {
         return new PortalPairSettings(apertureA, apertureB, renderA, renderB,
-                a != PortalSidedness.FRONT_ONLY || b != PortalSidedness.FRONT_ONLY, sourceTag, a, b, directionality);
+                a != PortalSidedness.FRONT_ONLY || b != PortalSidedness.FRONT_ONLY, sourceTag, a, b, directionality, entitySplicing);
     }
 
     public PortalPairSettings withDirectionality(PortalDirectionality directionality) {
         return new PortalPairSettings(apertureA, apertureB, renderA, renderB, renderBackface,
-                sourceTag, sidednessA, sidednessB, directionality);
+                sourceTag, sidednessA, sidednessB, directionality, entitySplicing);
+    }
+
+    public PortalPairSettings withEntitySplicing(boolean entitySplicing) {
+        return new PortalPairSettings(apertureA, apertureB, renderA, renderB, renderBackface,
+                sourceTag, sidednessA, sidednessB, directionality, entitySplicing);
     }
 }

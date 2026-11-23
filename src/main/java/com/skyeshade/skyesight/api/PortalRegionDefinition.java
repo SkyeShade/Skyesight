@@ -6,13 +6,23 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import java.util.Objects;
 
-/** Large planar surface; endpoint frames specify the same canonical through-portal transform as finite portals. */
+/**
+ * Large planar surface; endpoint frames specify the same canonical through-portal transform as finite portals.
+ * {@code entitySplicing} is the same render-only option as on finite pairs, off by default.
+ */
 public record PortalRegionDefinition(ResourceLocation id, PortalRegionFrame source, PortalRegionFrame destination,
         PortalRegionShape shape, PortalSidedness sidedness, boolean bidirectional,
         double activationDistance, int renderRadiusChunks, int entityRadiusChunks, int simulationRadiusChunks,
-        PortalRegionWindowSettings windowSettings) {
+        PortalRegionWindowSettings windowSettings, boolean entitySplicing) {
     /** At most 66,049 target chunks per local view; bounds queues and client storage, not total region size. */
     public static final int MAX_RENDER_RADIUS = 128;
+    public PortalRegionDefinition(ResourceLocation id, PortalRegionFrame source, PortalRegionFrame destination,
+            PortalRegionShape shape, PortalSidedness sidedness, boolean bidirectional,
+            double activationDistance, int renderRadiusChunks, int entityRadiusChunks, int simulationRadiusChunks,
+            PortalRegionWindowSettings windowSettings) {
+        this(id,source,destination,shape,sidedness,bidirectional,activationDistance,renderRadiusChunks,entityRadiusChunks,
+                simulationRadiusChunks,windowSettings,false);
+    }
     public PortalRegionDefinition(ResourceLocation id, PortalRegionFrame source, PortalRegionFrame destination,
             PortalRegionShape shape, PortalSidedness sidedness, boolean bidirectional,
             double activationDistance, int renderRadiusChunks, int entityRadiusChunks, int simulationRadiusChunks) {
@@ -47,11 +57,15 @@ public record PortalRegionDefinition(ResourceLocation id, PortalRegionFrame sour
         var reversedShape = new PortalRegionShape(shape.strips().stream()
                 .map(s -> new PortalRegionShape.Strip(-s.maxU(),s.minV(),-s.minU(),s.maxV())).toList());
         return new PortalRegionDefinition(id,destination,source,reversedShape,sidedness,bidirectional,
-                activationDistance,renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,windowSettings);
+                activationDistance,renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,windowSettings,entitySplicing);
     }
     public PortalRegionDefinition withWindowSettings(PortalRegionWindowSettings value) {
         return new PortalRegionDefinition(id,source,destination,shape,sidedness,bidirectional,activationDistance,
-                renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,value);
+                renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,value,entitySplicing);
+    }
+    public PortalRegionDefinition withEntitySplicing(boolean value) {
+        return new PortalRegionDefinition(id,source,destination,shape,sidedness,bidirectional,activationDistance,
+                renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,windowSettings,value);
     }
     public boolean containsWorld(Vec3 point) { var p=source.local(point);return shape.contains(p.x,p.y); }
     private static int projectedRadius(PortalRegionFrame frame,PortalRegionWindowSettings settings) {

@@ -27,6 +27,8 @@ public record PortalDefinition(UUID id, PortalEndpoint endpointA, PortalEndpoint
         public Builder sides(PortalSidedness sides) { return sides(sides, sides); }
         public Builder sides(PortalSidedness a, PortalSidedness b) { settings = settings.withSides(a, b); return this; }
         public Builder directionality(PortalDirectionality direction) { settings = settings.withDirectionality(direction); return this; }
+        /** Draw entities poking through one endpoint coming out of the other. Render-only, off by default. */
+        public Builder entitySplicing(boolean enabled) { settings = settings.withEntitySplicing(enabled); return this; }
         public Builder aperture(PortalAperture aperture) { return apertures(aperture, aperture); }
         public Builder apertures(PortalAperture a, PortalAperture b) { settings = settings.withApertures(a, b); return this; }
         public Builder settings(PortalPairSettings settings) { this.settings = Objects.requireNonNull(settings); return this; }

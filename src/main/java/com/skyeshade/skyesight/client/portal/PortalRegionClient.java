@@ -43,6 +43,25 @@ public final class PortalRegionClient {
         return region!=null ? region.renderRadiusChunks() : independentRadius;
     }
     private PortalRegionClient() {}
+    public static boolean anySplicing() {
+        for(var p:DEFINITIONS.values()) if(p.definition()!=null && p.definition().entitySplicing()) return true;
+        return false;
+    }
+    /** Region directions in {@code dimension} with splicing on. A one-way region's return is an exit only. */
+    public static void spliceLinks(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,boolean includeExits,
+            List<com.skyeshade.skyesight.client.render.entity.PortalSpliceLink> out) {
+        for(var p:DEFINITIONS.values()) {
+            var d=p.definition();
+            if(d==null || !d.entitySplicing()) continue;
+            var forward=SkyesightPortalRegionPayload.viewId(p.id(),false);var backward=SkyesightPortalRegionPayload.viewId(p.id(),true);
+            if(d.source().dimension().equals(dimension))
+                out.add(com.skyeshade.skyesight.client.render.entity.PortalSpliceLink.region(d,forward,backward));
+            var reversed=REVERSED.get(p.id());
+            if(reversed==null && includeExits) reversed=d.reversed();
+            if(reversed!=null && reversed.source().dimension().equals(dimension))
+                out.add(com.skyeshade.skyesight.client.render.entity.PortalSpliceLink.region(reversed,backward,forward));
+        }
+    }
     public static void receive(SkyesightPortalRegionPayload p) {
         // Ordered connection plus sorted login replay needs only one revision fence, no retained tombstones.
         if(p.revision()<=lastRevision) return;
@@ -54,6 +73,7 @@ public final class PortalRegionClient {
         var faces=new java.util.ArrayList<PortalRegionDefinition>();
         for(var entry:DEFINITIONS.values()) { faces.add(entry.definition()); faces.add(entry.definition().reversed()); }
         PortalSeamFaces.update(faces);
+        com.skyeshade.skyesight.client.render.entity.PortalSpliceLinks.invalidate();
         var mc=Minecraft.getInstance(); if(mc.level!=null)mc.levelRenderer.allChanged();
     }
     private static void remove(ResourceLocation id) {
@@ -118,6 +138,7 @@ public final class PortalRegionClient {
         STREAM_CENTERS.clear();
         DEFINITIONS.clear();
         PortalSeamFaces.update(List.of());
+        com.skyeshade.skyesight.client.render.entity.PortalSpliceLinks.invalidate();
         REVERSED.clear();
         lastRevision=0;
     }

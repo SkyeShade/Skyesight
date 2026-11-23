@@ -27,6 +27,8 @@ class PortalDefinitionTest {
     @Test void defaultsAndEndpointReplacementAreDeclarative() {
         var d=PortalDefinition.builder(UUID.randomUUID()).endpointA(a).endpointB(b).build();
         assertEquals(PortalDirectionality.TWO_WAY,d.settings().directionality());
+        assertFalse(d.settings().entitySplicing());
+        assertTrue(d.toBuilder().entitySplicing(true).build().settings().withSourceTag("t").withSides(PortalSidedness.BOTH,PortalSidedness.BOTH).entitySplicing());
         var moved=d.toBuilder().endpointB(b.withDimension(Level.NETHER)).build();
         assertEquals(d.id(),moved.id()); assertEquals(a,moved.endpointA()); assertNotEquals(d.endpointB(),moved.endpointB());
         d.endpointA().rotation().rotateY(1);

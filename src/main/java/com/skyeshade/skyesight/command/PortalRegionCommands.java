@@ -24,6 +24,15 @@ public final class PortalRegionCommands {
                         com.skyeshade.skyesight.server.SkyesightServerChunkLoader.status()),false);return 1;}));
         e.getDispatcher().register(Commands.literal("skyesightregion").requires(s->s.hasPermission(2))
                 .then(Commands.literal("remove").executes(c->{SkyesightPortalRegionApi.remove(c.getSource().getServer(),ID);return 1;}))
+                .then(Commands.literal("splicing")
+                        .then(Commands.argument("enabled",com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c->{
+                            var server=c.getSource().getServer();
+                            var d=SkyesightPortalRegionApi.get(server,ID).orElse(null);
+                            if(d==null){c.getSource().sendFailure(Component.literal("Create a debug region first"));return 0;}
+                            boolean enabled=com.mojang.brigadier.arguments.BoolArgumentType.getBool(c,"enabled");
+                            SkyesightPortalRegionApi.update(server,d.withEntitySplicing(enabled));
+                            c.getSource().sendSuccess(()->Component.literal("Region entity splicing "+(enabled?"on":"off")),false);return 1;
+                        })))
                 .then(Commands.literal("configure")
                         .then(Commands.argument("visibleSize",IntegerArgumentType.integer(32,2016))
                                 .then(Commands.argument("warmMargin",IntegerArgumentType.integer(16,1008)).executes(c->{
@@ -34,7 +43,7 @@ public final class PortalRegionCommands {
                                             var windows=new PortalRegionWindowSettings(IntegerArgumentType.getInteger(c,"visibleSize"),margin,Math.min(16,margin-16),8);
                                             SkyesightPortalRegionApi.update(server,new PortalRegionDefinition(d.id(),d.source(),d.destination(),d.shape(),d.sidedness(),
                                                     d.bidirectional(),d.activationDistance(),Math.max(d.renderRadiusChunks(),windows.minimumChunkRadius()),d.entityRadiusChunks(),
-                                                    d.simulationRadiusChunks(),windows));
+                                                    d.simulationRadiusChunks(),windows,d.entitySplicing()));
                                             c.getSource().sendSuccess(()->Component.literal("Region window="+windows),false);return 1;
                                         }))))
                 .then(Commands.literal("horizontal")
