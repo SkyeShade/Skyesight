@@ -27,7 +27,7 @@ public final class PortalRegionCommands {
                 .then(Commands.literal("splicing")
                         .then(Commands.argument("enabled",com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c->{
                             var server=c.getSource().getServer();
-                            var d=SkyesightPortalRegionApi.get(server,ID).orElse(null);
+                            var d=SkyesightPortalRegionApi.get(server,ID);
                             if(d==null){c.getSource().sendFailure(Component.literal("Create a debug region first"));return 0;}
                             boolean enabled=com.mojang.brigadier.arguments.BoolArgumentType.getBool(c,"enabled");
                             SkyesightPortalRegionApi.update(server,d.withEntitySplicing(enabled));
@@ -37,7 +37,7 @@ public final class PortalRegionCommands {
                         .then(Commands.argument("visibleSize",IntegerArgumentType.integer(32,2016))
                                 .then(Commands.argument("warmMargin",IntegerArgumentType.integer(16,1008)).executes(c->{
                                             var server=c.getSource().getServer();
-                                            var d=SkyesightPortalRegionApi.get(server,ID).orElse(null);
+                                            var d=SkyesightPortalRegionApi.get(server,ID);
                                             if(d==null){c.getSource().sendFailure(Component.literal("Create a debug region first"));return 0;}
                                             int margin=IntegerArgumentType.getInteger(c,"warmMargin");
                                             var windows=new PortalRegionWindowSettings(IntegerArgumentType.getInteger(c,"visibleSize"),margin,Math.min(16,margin-16),8);

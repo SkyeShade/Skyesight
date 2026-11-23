@@ -1,5 +1,6 @@
 package com.skyeshade.skyesight.client;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.client.chunk.SkyesightPortalChunkStorage;
 import com.skyeshade.skyesight.client.portal.CrossDimPortalTerrainWarmup;
@@ -104,7 +105,7 @@ public final class SkyesightClientCleanupEvents {
                 reason == null || reason.isBlank() ? "-" : reason,
                 viewContexts,
                 visualWorlds,
-                SkyesightPortalApi.getAllPortals().size()
+                PortalViews.getAllPortals().size()
         );
     }
 

@@ -1,5 +1,6 @@
 package com.skyeshade.skyesight.client.render.entity;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.api.PortalDirectionality;
 import com.skyeshade.skyesight.api.PortalEndpoint;
 import com.skyeshade.skyesight.api.PortalPairSettings;
@@ -64,12 +65,12 @@ class PortalSpliceLinksTest {
         String a = SkyesightPortalPairPayload.portalId(id, true);
         define(id, 1, PortalPairSettings.defaults());
         try {
-            var view = SkyesightPortalApi.getPortal(a);
+            var view = PortalViews.getPortal(a);
             define(id, 2, PortalPairSettings.defaults().withEntitySplicing(true));
-            assertSame(view, SkyesightPortalApi.getPortal(a));
+            assertSame(view, PortalViews.getPortal(a));
             assertTrue(PortalSpliceLinks.any());
             define(id, 3, PortalPairSettings.defaults().withEntitySplicing(true).withRenderBackface(false));
-            assertNotSame(view, SkyesightPortalApi.getPortal(a));
+            assertNotSame(view, PortalViews.getPortal(a));
         } finally {
             PortalPairClient.receive(SkyesightPortalPairPayload.remove(id, 3));
         }

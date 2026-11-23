@@ -1,6 +1,7 @@
 package com.skyeshade.skyesight;
 
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.PortalViews;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import net.minecraft.resources.ResourceLocation;
 
@@ -224,7 +225,7 @@ public final class SkyesightNativeVisualEntityRoutingDebug {
     }
 
     public static String status(LiveCounts live) {
-        List<RegisteredPortalView> views = SkyesightPortalApi.getAllPortals();
+        List<RegisteredPortalView> views = PortalViews.getAllPortals();
         for (RegisteredPortalView view : views) {
             if (view != null && view.isCrossDimension()) {
                 counters(view.id());
@@ -256,7 +257,7 @@ public final class SkyesightNativeVisualEntityRoutingDebug {
                 .append(" renderSource=")
                 .append(renderSource(live));
         for (Map.Entry<ResourceLocation, Counters> entry : COUNTERS_BY_VIEW.entrySet()) {
-            RegisteredPortalView view = SkyesightPortalApi.getPortal(entry.getKey().toString());
+            RegisteredPortalView view = PortalViews.getPortal(entry.getKey().toString());
             Counters counters = entry.getValue();
             int livePortalPoolCount = view == null ? 0 : live.portalEntityPoolCount(view);
             int liveSnapshotCount = live.snapshotStoreCount(entry.getKey());

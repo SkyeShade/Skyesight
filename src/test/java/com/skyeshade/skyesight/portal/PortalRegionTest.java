@@ -1,5 +1,6 @@
 package com.skyeshade.skyesight.portal;
 
+import com.skyeshade.skyesight.api.internal.SkyesightPortalRegistry;
 import com.skyeshade.skyesight.api.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;

@@ -1,5 +1,7 @@
 package com.skyeshade.skyesight.client.portal;
 
+import com.skyeshade.skyesight.portal.*;
+import com.skyeshade.skyesight.api.internal.*;
 import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.api.*;
 import com.skyeshade.skyesight.network.SkyesightPortalRegionPayload;

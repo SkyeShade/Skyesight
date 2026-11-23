@@ -2,7 +2,10 @@ package com.skyeshade.skyesight.api;
 
 import net.minecraft.world.phys.Vec3;
 
-/** Immutable world-space plane. Positive signed distance is in the normal's direction. */
+/**
+ * An immutable world-space plane given by a point on it and a normal. The normal is normalised on
+ * construction; positive signed distance is the side it points to.
+ */
 public record SkyesightClipPlane(Vec3 point, Vec3 normal) {
     public SkyesightClipPlane {
         java.util.Objects.requireNonNull(point, "point");
@@ -14,14 +17,21 @@ public record SkyesightClipPlane(Vec3 point, Vec3 normal) {
         normal = normal.scale(1 / length);
     }
 
+    /** Distance from the plane, positive on the normal's side. */
     public double signedDistance(Vec3 position) { return position.subtract(point).dot(normal); }
+    /** Whether {@code position} survives clipping to {@code side}. Points on the plane always survive. */
     public boolean retains(Vec3 position, ClipSide side) {
         return side == ClipSide.NONE || (side == ClipSide.POSITIVE ? signedDistance(position) >= 0 : signedDistance(position) <= 0);
     }
+    /** Same plane, normal reversed. */
     public SkyesightClipPlane flipped() { return new SkyesightClipPlane(point, normal.scale(-1)); }
+    /** Same orientation, moved by {@code offset}. */
     public SkyesightClipPlane translated(Vec3 offset) { return new SkyesightClipPlane(point.add(offset), normal); }
 
-    /** Affine transform; normals use the inverse transpose, including nonuniform scale. */
+    /**
+     * The plane under an invertible affine transform. Normals go through the inverse transpose, so
+     * non-uniform scale is handled.
+     */
     public SkyesightClipPlane transformed(org.joml.Matrix4fc transform) {
         if (!transform.isAffine() || !Float.isFinite(transform.determinant()) || Math.abs(transform.determinant()) < 1e-12)
             throw new IllegalArgumentException("Expected an invertible affine transform");

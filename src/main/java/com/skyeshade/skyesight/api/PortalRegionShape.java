@@ -2,18 +2,24 @@ package com.skyeshade.skyesight.api;
 
 import java.util.List;
 
-/** Union of integer-aligned rectangles in surface U/V coordinates, including disconnected strips/holes. */
+/**
+ * The open parts of a region plane: a union of axis-aligned strips in whole-block U/V coordinates. Strips
+ * may be disconnected, which is how you leave holes. At most {@link #MAX_STRIPS} strips.
+ */
 public final class PortalRegionShape {
     private final List<Strip> strips;
     private final Node index;
-    /** Bounds definition packets and per-window intersection work. */
+    /** Largest number of strips in one shape. */
     public static final int MAX_STRIPS = 4096;
+    /** A shape from strips. Overlapping strips are fine. */
     public PortalRegionShape(List<Strip> strips) {
         this.strips = List.copyOf(strips);
         if (strips.isEmpty() || strips.size() > MAX_STRIPS) throw new IllegalArgumentException("1..4096 strips required");
         index = new Node(new java.util.ArrayList<>(strips), 0);
     }
+    /** The strips as given. */
     public List<Strip> strips() { return strips; }
+    /** One open rectangle, min inclusive and max exclusive, in blocks. */
     @Override public boolean equals(Object o) { return o instanceof PortalRegionShape s && strips.equals(s.strips); }
     @Override public int hashCode() { return strips.hashCode(); }
     @Override public String toString() { return "PortalRegionShape[strips="+strips+"]"; }
@@ -23,12 +29,14 @@ public final class PortalRegionShape {
                     || Math.abs((long)maxU) > 30_000_000 || Math.abs((long)minV) > 30_000_000
                     || Math.abs((long)maxV) > 30_000_000) throw new IllegalArgumentException("Invalid region strip");
         }
+        /** Whether (u, v) is inside this strip. */
         public boolean contains(double u, double v) { return u >= minU && u < maxU && v >= minV && v < maxV; }
     }
+    /** Whether (u, v) is open in this shape. */
     public boolean contains(double u, double v) {
         return index.contains(u,v);
     }
-    /** Immutable bounding-volume tree: storage scales with strips, never total region length. */
+    /** The strips overlapping a U/V box. Fast for shapes with many strips. */
     public List<Strip> intersecting(double minU,double minV,double maxU,double maxV) {
         var result=new java.util.ArrayList<Strip>();
         index.query(minU,minV,maxU,maxV,result); return result;
@@ -63,6 +71,7 @@ public final class PortalRegionShape {
             else for(var s:leaves)if(c>s.minU && a<s.maxU && d>s.minV && b<s.maxV)out.add(s);
         }
     }
+    /** A single-strip shape. */
     public static PortalRegionShape rectangle(int minU, int minV, int maxU, int maxV) {
         return new PortalRegionShape(List.of(new Strip(minU,minV,maxU,maxV)));
     }

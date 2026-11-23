@@ -1,9 +1,10 @@
 package com.skyeshade.skyesight.server.portal;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.api.PortalEndpoint;
-import com.skyeshade.skyesight.api.PortalRegistrationResult;
+import com.skyeshade.skyesight.api.internal.PortalRegistrationResult;
 import com.skyeshade.skyesight.api.PortalRenderSettings;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.PortalFirstUseTimeline;
 import com.skyeshade.skyesight.Skyesight;
@@ -89,7 +90,7 @@ public final class DebugPortalStickManager {
         );
         removeEndpointMarker(player.server, state);
 
-        PortalRegistrationResult result = SkyesightPortalApi.registerPortalPair(
+        PortalRegistrationResult result = PortalViews.registerPortalPair(
                 PORTAL_A_ID,
                 state.endpointA,
                 PORTAL_B_ID,
@@ -128,7 +129,7 @@ public final class DebugPortalStickManager {
         }
         boolean registeredPairExists = hasRegisteredStickPair();
         PortalRegistrationResult result = registeredPairExists
-                ? SkyesightPortalApi.disablePortalOrPair(PORTAL_A_ID)
+                ? PortalViews.disablePortalOrPair(PORTAL_A_ID)
                 : PortalRegistrationResult.failure("no registered debug stick portal pair");
         player.sendSystemMessage(Component.literal(
                 result.success()
@@ -151,15 +152,15 @@ public final class DebugPortalStickManager {
     }
 
     private static boolean hasRegisteredStickPair() {
-        return SkyesightPortalApi.getPortal(PORTAL_A_ID) != null || SkyesightPortalApi.getPortal(PORTAL_B_ID) != null;
+        return PortalViews.getPortal(PORTAL_A_ID) != null || PortalViews.getPortal(PORTAL_B_ID) != null;
     }
 
     private static PortalRegistrationResult removeRegisteredStickPair() {
-        PortalRegistrationResult result = SkyesightPortalApi.removePortalOrPair(PORTAL_A_ID);
+        PortalRegistrationResult result = PortalViews.removePortalOrPair(PORTAL_A_ID);
         if (result.success()) {
             return result;
         }
-        return SkyesightPortalApi.removePortalOrPair(PORTAL_B_ID);
+        return PortalViews.removePortalOrPair(PORTAL_B_ID);
     }
 
     public static String status(ServerPlayer player) {
@@ -258,15 +259,15 @@ public final class DebugPortalStickManager {
 
     private static void logRegisteredPair(StickState state) {
         if (SkyesightDebugConfig.shouldLogDebugStickAudit()) {
-            logRegisteredView(SkyesightPortalApi.parseId(PORTAL_A_ID), SkyesightPortalApi.parseId("debug_portal_a"), state.clickedFaceA);
-            logRegisteredView(SkyesightPortalApi.parseId(PORTAL_B_ID), SkyesightPortalApi.parseId("debug_portal_b"), state.clickedFaceB);
+            logRegisteredView(PortalViews.parseId(PORTAL_A_ID), PortalViews.parseId("debug_portal_a"), state.clickedFaceA);
+            logRegisteredView(PortalViews.parseId(PORTAL_B_ID), PortalViews.parseId("debug_portal_b"), state.clickedFaceB);
         }
         if (SkyesightDebugConfig.shouldLogDebugStickAudit() || SkyesightDebugConfig.shouldLogPortalApiAudit()) {
             logApiViewCompare(
-                    SkyesightPortalApi.parseId("debug_portal_a"),
-                    SkyesightPortalApi.parseId("debug_portal_b"),
-                    SkyesightPortalApi.parseId(PORTAL_A_ID),
-                    SkyesightPortalApi.parseId(PORTAL_B_ID)
+                    PortalViews.parseId("debug_portal_a"),
+                    PortalViews.parseId("debug_portal_b"),
+                    PortalViews.parseId(PORTAL_A_ID),
+                    PortalViews.parseId(PORTAL_B_ID)
             );
         }
     }
@@ -291,7 +292,7 @@ public final class DebugPortalStickManager {
     }
 
     private static void logRegisteredView(ResourceLocation id, ResourceLocation compareId, Direction clickedFace) {
-        RegisteredPortalView view = SkyesightPortalApi.getPortal(id.toString());
+        RegisteredPortalView view = PortalViews.getPortal(id.toString());
         if (view == null) {
             Skyesight.LOGGER.warn("[Skyesight] DEBUG_STICK_PORTAL_REGISTERED: id={} missingAfterRegistration=yes", id);
             return;
@@ -299,7 +300,7 @@ public final class DebugPortalStickManager {
         if (!SkyesightDebugConfig.shouldLogDebugStickAudit()) {
             return;
         }
-        RegisteredPortalView compare = SkyesightPortalApi.getPortal(compareId.toString());
+        RegisteredPortalView compare = PortalViews.getPortal(compareId.toString());
         PortalEndpoint source = view.source();
         PortalEndpoint target = view.target();
         Vec3 right = basis(source, 1.0F, 0.0F, 0.0F);
@@ -362,7 +363,7 @@ public final class DebugPortalStickManager {
             return;
         }
         for (ResourceLocation id : ids) {
-            RegisteredPortalView view = SkyesightPortalApi.getPortal(id.toString());
+            RegisteredPortalView view = PortalViews.getPortal(id.toString());
             if (view == null) {
                 Skyesight.LOGGER.info("[Skyesight] PORTAL_API_VIEW_COMPARE: id={} present=no", id);
                 continue;
@@ -422,8 +423,8 @@ public final class DebugPortalStickManager {
     }
 
     private static void logCompactRegisteredPair() {
-        RegisteredPortalView viewA = SkyesightPortalApi.getPortal(PORTAL_A_ID);
-        RegisteredPortalView viewB = SkyesightPortalApi.getPortal(PORTAL_B_ID);
+        RegisteredPortalView viewA = PortalViews.getPortal(PORTAL_A_ID);
+        RegisteredPortalView viewB = PortalViews.getPortal(PORTAL_B_ID);
         if (viewA == null || viewB == null) {
             Skyesight.LOGGER.warn(
                     "[Skyesight] Debug stick portal pair registered but lookup failed: {} present={} {} present={}",
@@ -459,8 +460,8 @@ public final class DebugPortalStickManager {
     }
 
     private static boolean validateFinalStencilRefs(ServerPlayer player) {
-        RegisteredPortalView viewA = SkyesightPortalApi.getPortal(PORTAL_A_ID);
-        RegisteredPortalView viewB = SkyesightPortalApi.getPortal(PORTAL_B_ID);
+        RegisteredPortalView viewA = PortalViews.getPortal(PORTAL_A_ID);
+        RegisteredPortalView viewB = PortalViews.getPortal(PORTAL_B_ID);
         int refA = viewA == null ? PortalRenderSettings.AUTO_STENCIL_REF : viewA.renderSettings().stencilRef();
         int refB = viewB == null ? PortalRenderSettings.AUTO_STENCIL_REF : viewB.renderSettings().stencilRef();
         if (refA > 0 && refB > 0) {
@@ -478,7 +479,7 @@ public final class DebugPortalStickManager {
     }
 
     private static int finalStencilRef(String id) {
-        RegisteredPortalView view = SkyesightPortalApi.getPortal(id);
+        RegisteredPortalView view = PortalViews.getPortal(id);
         return view == null ? PortalRenderSettings.AUTO_STENCIL_REF : view.renderSettings().stencilRef();
     }
 
@@ -486,13 +487,13 @@ public final class DebugPortalStickManager {
         if (!SkyesightDebugConfig.shouldLogDebugStickAudit() && !SkyesightDebugConfig.shouldLogPortalApiAudit()) {
             return;
         }
-        RegisteredPortalView viewA = SkyesightPortalApi.getPortal(PORTAL_A_ID);
-        RegisteredPortalView viewB = SkyesightPortalApi.getPortal(PORTAL_B_ID);
+        RegisteredPortalView viewA = PortalViews.getPortal(PORTAL_A_ID);
+        RegisteredPortalView viewB = PortalViews.getPortal(PORTAL_B_ID);
         String groupId = viewA == null ? null : viewA.groupId();
         List<ResourceLocation> views = new ArrayList<>();
         List<ResourceLocation> backfaceViews = new ArrayList<>();
         boolean renderBackface = false;
-        for (RegisteredPortalView view : SkyesightPortalApi.getAllPortals()) {
+        for (RegisteredPortalView view : PortalViews.getAllPortals()) {
             boolean sameGroup = groupId != null && groupId.equals(view.groupId());
             boolean resultId = result.ids().contains(view.id());
             if (!sameGroup && !resultId) {
@@ -500,8 +501,8 @@ public final class DebugPortalStickManager {
             }
             views.add(view.id());
             renderBackface = renderBackface || view.renderBackface();
-            if (!view.id().toString().equals(SkyesightPortalApi.parseId(PORTAL_A_ID).toString())
-                    && !view.id().toString().equals(SkyesightPortalApi.parseId(PORTAL_B_ID).toString())) {
+            if (!view.id().toString().equals(PortalViews.parseId(PORTAL_A_ID).toString())
+                    && !view.id().toString().equals(PortalViews.parseId(PORTAL_B_ID).toString())) {
                 backfaceViews.add(view.id());
             }
         }

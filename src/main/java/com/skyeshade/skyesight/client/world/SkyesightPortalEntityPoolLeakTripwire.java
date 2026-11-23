@@ -1,9 +1,10 @@
 package com.skyeshade.skyesight.client.world;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.SkyesightNativeVisualEntityRoutingDebug;
 import com.skyeshade.skyesight.SkyesightPortalEntityPoolConfig;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceKey;
@@ -136,7 +137,7 @@ public final class SkyesightPortalEntityPoolLeakTripwire {
     }
 
     private static boolean hasActiveCrossDimView() {
-        for (RegisteredPortalView view : SkyesightPortalApi.getAllPortals()) {
+        for (RegisteredPortalView view : PortalViews.getAllPortals()) {
             if (view != null && view.active() && view.isCrossDimension()) {
                 return true;
             }

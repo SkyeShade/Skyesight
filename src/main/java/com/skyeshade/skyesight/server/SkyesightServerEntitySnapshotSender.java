@@ -1,6 +1,7 @@
 package com.skyeshade.skyesight.server;
 
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.PortalViews;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.entity.PortalMultipartEntityUtil;
 import com.skyeshade.skyesight.mixin.common.LivingEntityAnimationAccessor;
@@ -102,7 +103,7 @@ public final class SkyesightServerEntitySnapshotSender {
     static int snapshotRadius(SkyesightServerViewTracker.ViewWatch watch) {
         var region=com.skyeshade.skyesight.server.portal.PortalRegionManager.forView(watch.viewId());
         if(region!=null)return region.entityRadiusChunks();
-        RegisteredPortalView view = SkyesightPortalApi.getPortal(watch.viewId().toString());
+        RegisteredPortalView view = PortalViews.getPortal(watch.viewId().toString());
         return view != null && view.target().dimension().equals(watch.dimension())
                 ? view.renderSettings().entityChunkRadius() : watch.radius();
     }
@@ -110,7 +111,7 @@ public final class SkyesightServerEntitySnapshotSender {
         if (!SkyesightPortalEntityPoolConfig.crossDimEntitySnapshotsDisabled()) {
             return false;
         }
-        RegisteredPortalView view = SkyesightPortalApi.getPortal(watch.viewId().toString());
+        RegisteredPortalView view = PortalViews.getPortal(watch.viewId().toString());
         return view != null
                 && view.active()
                 && view.isCrossDimension()
@@ -125,7 +126,7 @@ public final class SkyesightServerEntitySnapshotSender {
         if (!SkyesightPortalEntityPoolConfig.portalEntityPoolPopulationEnabled()) {
             return;
         }
-        RegisteredPortalView view = SkyesightPortalApi.getPortal(watch.viewId().toString());
+        RegisteredPortalView view = PortalViews.getPortal(watch.viewId().toString());
         if (view == null) {
             SkyesightNativeVisualEntityRoutingDebug.serverTrackerSkipped(watch.viewId(), "view_missing");
             return;

@@ -1,5 +1,6 @@
 package com.skyeshade.skyesight.server;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.api.PortalEndpoint;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import net.minecraft.core.Direction;
@@ -57,17 +58,17 @@ class SkyesightServerRemoteViewRegistryTest {
                 Vec3.ZERO, Direction.NORTH, 5, 5);
         var target = PortalEndpoint.of("test:destination", DECAY,
                 Vec3.ZERO, Direction.SOUTH, 5, 5);
-        SkyesightPortalApi.registerPortal(id, source, target);
+        PortalViews.registerPortal(id, source, target);
         try {
-            long generation = SkyesightPortalApi.getPortal(id).generation();
+            long generation = PortalViews.getPortal(id).generation();
             UUID a = UUID.randomUUID(), b = UUID.randomUUID();
             assertTrue(SkyesightServerRemoteViewRegistry.register(a, key, DECAY, generation));
             assertTrue(SkyesightServerRemoteViewRegistry.register(b, key, DECAY, generation));
             assertTrue(SkyesightServerRemoteViewRegistry.unregister(a, key, generation).isPresent());
             assertTrue(SkyesightServerRemoteViewRegistry.resolve(a, key).isEmpty());
             assertTrue(SkyesightServerRemoteViewRegistry.resolve(b, key).isPresent());
-            assertNotNull(SkyesightPortalApi.getPortal(id));
-        } finally { SkyesightPortalApi.removePortal(id); }
+            assertNotNull(PortalViews.getPortal(id));
+        } finally { PortalViews.removePortal(id); }
     }
 
 }

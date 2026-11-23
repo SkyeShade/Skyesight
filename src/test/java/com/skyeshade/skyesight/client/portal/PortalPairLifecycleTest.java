@@ -1,5 +1,6 @@
 package com.skyeshade.skyesight.client.portal;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.api.PortalEndpoint;
 import com.skyeshade.skyesight.api.PortalPairSettings;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
@@ -32,18 +33,18 @@ class PortalPairLifecycleTest {
         long generation = 0;
         for (int revision = 1; revision <= 20; revision++) {
             define(id, revision);
-            var view = SkyesightPortalApi.getPortal(a);
+            var view = PortalViews.getPortal(a);
             assertNotNull(view);
             assertEquals(b, view.pairedId());
             assertTrue(view.generation() > generation);
             generation = view.generation();
             remove(id, revision - 1);
-            assertSame(view, SkyesightPortalApi.getPortal(a));
+            assertSame(view, PortalViews.getPortal(a));
             remove(id, revision);
-            assertNull(SkyesightPortalApi.getPortal(a));
-            assertNull(SkyesightPortalApi.getPortal(b));
+            assertNull(PortalViews.getPortal(a));
+            assertNull(PortalViews.getPortal(b));
             define(id, revision);
-            assertNull(SkyesightPortalApi.getPortal(a));
+            assertNull(PortalViews.getPortal(a));
         }
     }
 
@@ -53,9 +54,9 @@ class PortalPairLifecycleTest {
         String a = SkyesightPortalPairPayload.portalId(id, true);
         remove(id, 8);
         define(id, 8);
-        assertNull(SkyesightPortalApi.getPortal(a));
+        assertNull(PortalViews.getPortal(a));
         define(id, 9);
-        assertNotNull(SkyesightPortalApi.getPortal(a));
+        assertNotNull(PortalViews.getPortal(a));
         remove(id, 9);
     }
 }

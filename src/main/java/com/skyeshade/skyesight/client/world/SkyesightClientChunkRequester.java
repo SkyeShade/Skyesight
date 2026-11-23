@@ -1,5 +1,6 @@
 package com.skyeshade.skyesight.client.world;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.network.SkyesightChunkRequestPayload;
 import com.skyeshade.skyesight.remote.SkyesightRemoteCenterDiagnostics;
 import com.skyeshade.skyesight.remote.SkyesightRemoteViewRegistry;
@@ -37,7 +38,7 @@ public final class SkyesightClientChunkRequester {
         // The server drops demand for a portal view it has no lease for, and the dropped chunks then sit
         // in this side's pending set until the five-second retry. Region-window callers reach
         // this method without passing the render path that normally opens the lease, so open it here.
-        if (com.skyeshade.skyesight.api.SkyesightPortalApi.getPortal(viewId.toString()) != null
+        if (PortalViews.getPortal(viewId.toString()) != null
                 && !com.skyeshade.skyesight.client.render.remote.PortalNetworkStreaming.ensure(minecraft, viewId, dimension)) return;
         var world = SkyesightVisualWorldManager.getOrCreate(viewId, dimension);
         if (world == null) return;

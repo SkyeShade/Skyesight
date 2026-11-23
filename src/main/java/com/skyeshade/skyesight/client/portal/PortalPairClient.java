@@ -1,5 +1,6 @@
 package com.skyeshade.skyesight.client.portal;
 
+import com.skyeshade.skyesight.api.internal.*;
 import com.skyeshade.skyesight.api.*;
 import com.skyeshade.skyesight.client.render.RecursivePortalRenderer;
 import com.skyeshade.skyesight.client.render.entity.PortalSpliceLink;
@@ -68,7 +69,7 @@ public final class PortalPairClient {
             // their streams, and entities already tracked by the server would not be sent to them again.
             if (old != null && old.a.equals(message.a()) && old.b.equals(message.b())
                     && old.settings.withEntitySplicing(settings.entitySplicing()).equals(settings)) return;
-            SkyesightPortalApi.registerPortalPair(a, message.a(), b, message.b(),
+            PortalViews.registerPortalPair(a, message.a(), b, message.b(),
                     settings.renderA().withStencilMask(PortalStencilMask.aperture(settings.apertureA())),
                     settings.renderB().withStencilMask(PortalStencilMask.aperture(settings.apertureB())),
                     true, settings.directionality().allows(false), settings.sourceTag(), true, settings.renderBackface());
@@ -78,7 +79,7 @@ public final class PortalPairClient {
             // Keep a tombstone even if REMOVE precedes DEFINE. An old definition cannot revive it.
             REVISIONS.put(owner, message.revision());
             DEFINITIONS.remove(owner);
-            SkyesightPortalApi.removePortalPair(a, b);
+            PortalViews.removePortalPair(a, b);
         }
         PortalSpliceLinks.invalidate();
     }
@@ -86,7 +87,7 @@ public final class PortalPairClient {
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         RecursivePortalRenderer.close();
         for (UUID id : REVISIONS.keySet())
-            SkyesightPortalApi.removePortalPair(SkyesightPortalPairPayload.portalId(id, true), SkyesightPortalPairPayload.portalId(id, false));
+            PortalViews.removePortalPair(SkyesightPortalPairPayload.portalId(id, true), SkyesightPortalPairPayload.portalId(id, false));
         DEFINITIONS.clear(); REVISIONS.clear();
         PortalSpliceLinks.invalidate();
     }

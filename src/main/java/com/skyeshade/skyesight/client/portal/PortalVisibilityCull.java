@@ -3,7 +3,7 @@ package com.skyeshade.skyesight.client.portal;
 import com.skyeshade.skyesight.SkyesightClientConfig;
 import com.skyeshade.skyesight.SkyesightDebugConfig;
 import com.skyeshade.skyesight.api.PortalEndpoint;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;

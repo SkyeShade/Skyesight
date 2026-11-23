@@ -5,7 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.SkyesightNativeVisualEntityRoutingDebug;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.client.portal.PortalDirectStencilRenderer;
 import com.skyeshade.skyesight.client.world.SkyesightMultipartEntityDebug;
 import com.skyeshade.skyesight.client.world.SkyesightPortalEntityPool;

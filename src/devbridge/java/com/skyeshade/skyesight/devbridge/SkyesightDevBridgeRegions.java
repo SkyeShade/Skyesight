@@ -57,7 +57,7 @@ final class SkyesightDevBridgeRegions {
         var owner = java.util.UUID.nameUUIDFromBytes(
                 string(params, "pair", "skyesight-bridge-pair").getBytes(java.nio.charset.StandardCharsets.UTF_8));
         if (params.has("remove") && params.get("remove").getAsBoolean()) {
-            com.skyeshade.skyesight.api.SkyesightPortalApi.removePortalPair(server, owner);
+            com.skyeshade.skyesight.api.SkyesightPortalApi.remove(server, owner);
             var removed = new JsonObject();
             removed.addProperty("removed", owner.toString());
             return removed;

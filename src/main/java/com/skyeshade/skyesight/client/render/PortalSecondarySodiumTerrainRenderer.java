@@ -1,8 +1,9 @@
 package com.skyeshade.skyesight.client.render;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexSorting;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.client.portal.PortalRenderCostAudit;
 import com.skyeshade.skyesight.client.render.config.PortalRemoteChunkConfig;
@@ -391,7 +392,7 @@ final class PortalSecondarySodiumTerrainRenderer {
         if (viewId == null) {
             return "normal";
         }
-        RegisteredPortalView view = SkyesightPortalApi.getPortal(viewId.toString());
+        RegisteredPortalView view = PortalViews.getPortal(viewId.toString());
         if (view == null || !"debug-stick".equals(view.sourceTag())) {
             return "normal";
         }

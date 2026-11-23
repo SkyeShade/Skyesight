@@ -1,9 +1,10 @@
 package com.skyeshade.skyesight.client.portal;
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.skyeshade.skyesight.api.PortalEndpoint;
 import com.skyeshade.skyesight.api.PortalRenderSettings;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightClipPlane;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.client.render.MainTerrainStateSnapshot;
@@ -170,7 +171,7 @@ public final class PortalDirectStencilRenderer {
         Minecraft minecraft = Minecraft.getInstance();
         double maxRenderDistance = SkyesightClientConfig.portalRenderDistanceBlocks();
 
-        for (RegisteredPortalView view : SkyesightPortalApi.getAllPortals()) {
+        for (RegisteredPortalView view : PortalViews.getAllPortals()) {
             PortalRenderSettings settings = view.renderSettings();
             if (settings == null || !settings.enabled() || !settings.rendersView() || !view.active()) {
                 continue;
@@ -391,12 +392,12 @@ public final class PortalDirectStencilRenderer {
     }
 
     private static boolean shouldSkipStickSkyComposite(ResourceLocation viewId) {
-        RegisteredPortalView view = viewId == null ? null : SkyesightPortalApi.getPortal(viewId.toString());
+        RegisteredPortalView view = viewId == null ? null : PortalViews.getPortal(viewId.toString());
         return isDebugStickView(view) && shouldSkipStickSkyWarmup(viewId);
     }
 
     private static boolean shouldSkipStickSkyWarmup(ResourceLocation viewId) {
-        RegisteredPortalView view = viewId == null ? null : SkyesightPortalApi.getPortal(viewId.toString());
+        RegisteredPortalView view = viewId == null ? null : PortalViews.getPortal(viewId.toString());
         if (!isDebugStickView(view)) {
             return false;
         }
@@ -1043,7 +1044,7 @@ public final class PortalDirectStencilRenderer {
             ResourceLocation regionId
     ) {
         ResourceLocation behaviorViewId = regionId;
-        RegisteredPortalView registeredView = behaviorViewId == null ? null : SkyesightPortalApi.getPortal(behaviorViewId.toString());
+        RegisteredPortalView registeredView = behaviorViewId == null ? null : PortalViews.getPortal(behaviorViewId.toString());
         boolean crossDimView = registeredView != null && registeredView.isCrossDimension();
         ResourceKey<Level> targetDimension = registeredView == null ? null : registeredView.target().dimension();
         Minecraft minecraft = Minecraft.getInstance();
@@ -2157,7 +2158,7 @@ public final class PortalDirectStencilRenderer {
         }
 
         boolean scheduled = false;
-        for (RegisteredPortalView view : SkyesightPortalApi.getAllPortals()) {
+        for (RegisteredPortalView view : PortalViews.getAllPortals()) {
             if (!shouldScheduleSameDimBlockUpdateForView(view, pos)) {
                 continue;
             }
@@ -2176,7 +2177,7 @@ public final class PortalDirectStencilRenderer {
 
     public static boolean scheduleDirectPortalSecondaryTerrainUpdate() {
         boolean scheduled = false;
-        for (RegisteredPortalView view : SkyesightPortalApi.getAllPortals()) {
+        for (RegisteredPortalView view : PortalViews.getAllPortals()) {
             if (!isActiveSameDimRenderView(view)) {
                 continue;
             }

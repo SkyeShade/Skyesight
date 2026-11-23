@@ -1,15 +1,8 @@
 package com.skyeshade.skyesight.api;
 
 /**
- * Selects the world features rendered into a secondary camera view.
- *
- * <p>The default options render a normal world view. These options describe
- * visible scene contents only; debug, Sodium, stencil, and portal internals are
- * intentionally not exposed through this API.
- *
- * <p>Same-dimension cameras reuse available client chunks by default. Enabling
- * {@code publishWatchRegion} also requests integrated-server chunk watching.
- * Cross-dimension cameras use their own remote chunk requests independently.
+ * What a camera view draws. {@code publishWatchRegion} asks the server to stream chunks and entities around a
+ * same-dimension camera that may be far from the player; cross-dimension cameras always stream their own.
  */
 public record SkyesightViewRenderOptions(
         boolean sky,
@@ -19,13 +12,16 @@ public record SkyesightViewRenderOptions(
         boolean particles,
         boolean publishWatchRegion
 ) {
+    /** Everything drawn, no watch region. */
     public static final SkyesightViewRenderOptions DEFAULT =
             new SkyesightViewRenderOptions(true, true, true, true, true, false);
 
+    /** {@link #DEFAULT}. */
     public static SkyesightViewRenderOptions defaults() {
         return DEFAULT;
     }
 
+    /** A copy with the sky switched on or off. */
     public SkyesightViewRenderOptions withSky(boolean sky) {
         return new SkyesightViewRenderOptions(
                 sky,
@@ -37,6 +33,7 @@ public record SkyesightViewRenderOptions(
         );
     }
 
+    /** A copy with terrain switched on or off. */
     public SkyesightViewRenderOptions withTerrain(boolean terrain) {
         return new SkyesightViewRenderOptions(
                 this.sky,
@@ -48,6 +45,7 @@ public record SkyesightViewRenderOptions(
         );
     }
 
+    /** A copy with block entities switched on or off. */
     public SkyesightViewRenderOptions withBlockEntities(boolean blockEntities) {
         return new SkyesightViewRenderOptions(
                 this.sky,
@@ -59,6 +57,7 @@ public record SkyesightViewRenderOptions(
         );
     }
 
+    /** A copy with entities switched on or off. */
     public SkyesightViewRenderOptions withEntities(boolean entities) {
         return new SkyesightViewRenderOptions(
                 this.sky,
@@ -70,6 +69,7 @@ public record SkyesightViewRenderOptions(
         );
     }
 
+    /** A copy with particles switched on or off. */
     public SkyesightViewRenderOptions withParticles(boolean particles) {
         return new SkyesightViewRenderOptions(
                 this.sky,
@@ -81,6 +81,7 @@ public record SkyesightViewRenderOptions(
         );
     }
 
+    /** A copy that does or doesn't publish a watch region. */
     public SkyesightViewRenderOptions withWatchRegion(boolean publishWatchRegion) {
         return new SkyesightViewRenderOptions(
                 this.sky,

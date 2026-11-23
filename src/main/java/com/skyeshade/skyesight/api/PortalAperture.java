@@ -7,10 +7,14 @@ import java.util.HashMap;
 import java.util.List;
 
 /**
- * Immutable binary grid. Rows run top to bottom; columns run source-local left to right.
- * '#' is open, '.' is closed. Adjacent open cells have no internal collision boundary.
+ * The see-through shape of an endpoint, as a grid stretched over its rectangle. Rows run top to bottom
+ * and columns left to right as seen from the front; {@code '#'} is open and {@code '.'} is closed. At most 64 by 64,
+ * and at least one cell must be open.
+ * <pre>{@code PortalAperture.grid(".###.", "#####", "#####", "#####", ".###.")}</pre>
+ * gives a rounded opening.
  */
 public record PortalAperture(List<String> rows) {
+    /** The whole rectangle is open. The default. */
     public static final PortalAperture RECTANGLE = new PortalAperture(List.of("#"));
 
     public PortalAperture {
@@ -23,16 +27,16 @@ public record PortalAperture(List<String> rows) {
             throw new IllegalArgumentException("Aperture requires equal rows of '#' and '.', with an open cell");
     }
 
+    /** Shorthand for the constructor. */
     public static PortalAperture grid(String... rows) {
         return new PortalAperture(List.of(rows));
     }
 
-    /**
-     * Nonoverlapping open rectangles in normalized grid coordinates (top-left origin).
-     */
+    /** One open rectangle, in 0..1 grid coordinates from the top left. */
     public record Rectangle(double left, double top, double right, double bottom) {
     }
 
+    /** The open cells merged into as few non-overlapping rectangles as possible. */
     public List<Rectangle> rectangles() {
         int width = rows.getFirst().length(), height = rows.size();
         var result = new ArrayList<Rectangle>();
@@ -62,6 +66,7 @@ public record PortalAperture(List<String> rows) {
         return List.copyOf(result);
     }
 
+    /** Whether a point in {@code endpoint}'s local coordinates (x right, y up) falls in an open cell. */
     public boolean contains(PortalEndpoint endpoint, Vec3 local) {
         double u = local.x / endpoint.width() + .5, v = .5 - local.y / endpoint.height();
         return u >= 0 && u < 1 && v >= 0 && v < 1

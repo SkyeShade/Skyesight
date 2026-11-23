@@ -1,5 +1,6 @@
 package com.skyeshade.skyesight.server;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.api.PortalEndpoint;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import net.minecraft.core.Direction;
@@ -13,12 +14,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SkyesightSnapshotRadiusTest {
     private static final ResourceLocation VIEW = ResourceLocation.parse("test:snapshot_radius");
-    @AfterEach void clear() { SkyesightPortalApi.removePortal(VIEW.toString()); }
+    @AfterEach void clear() { PortalViews.removePortal(VIEW.toString()); }
     @Test void terrainKeepAliveAndEntityUpdatesCannotAlternateSnapshotMembershipRadius() {
-        SkyesightPortalApi.registerPortal(VIEW.toString(),
+        PortalViews.registerPortal(VIEW.toString(),
                 PortalEndpoint.of("source", Vec3.ZERO, Direction.NORTH),
                 PortalEndpoint.of("target", Vec3.ZERO, Direction.SOUTH));
-        int entityRadius = SkyesightPortalApi.getPortal(VIEW.toString()).renderSettings().entityChunkRadius();
+        int entityRadius = PortalViews.getPortal(VIEW.toString()).renderSettings().entityChunkRadius();
         for (int terrainRadius : new int[]{4, 19, 4, 19, 8, 12}) {
             var watch = new SkyesightServerViewTracker.ViewWatch(VIEW, 1, Level.OVERWORLD, -59, 51, terrainRadius, Set.of());
             assertEquals(entityRadius, SkyesightServerEntitySnapshotSender.snapshotRadius(watch));

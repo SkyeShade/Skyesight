@@ -8,7 +8,7 @@ import com.skyeshade.mcdevbridge.api.DevBridgeAction;
 import com.skyeshade.mcdevbridge.api.MinecraftDevBridgeApi;
 import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.api.PortalRegionDefinition;
-import com.skyeshade.skyesight.api.SkyesightPortalRegistry;
+import com.skyeshade.skyesight.api.internal.SkyesightPortalRegistry;
 import com.skyeshade.skyesight.client.portal.PortalRegionClient;
 import com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester;
 import com.skyeshade.skyesight.server.SkyesightServerChunkLoader;

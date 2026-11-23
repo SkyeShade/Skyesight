@@ -1,12 +1,13 @@
 package com.skyeshade.skyesight.client.render;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.skyeshade.skyesight.api.PortalRenderSettings;
 import com.skyeshade.skyesight.api.SkyesightClipPlane;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.SkyesightDebugConfig;
@@ -385,7 +386,7 @@ public final class PortalSecondaryWorldRenderer {
             frame.diagnostics().setRenderParticles(renderParticles);
             RegisteredPortalView registeredView = entityWatchRegionId == null
                     ? null
-                    : SkyesightPortalApi.getPortal(entityWatchRegionId.toString());
+                    : PortalViews.getPortal(entityWatchRegionId.toString());
             frame.diagnostics().setRenderBackface(registeredView != null && registeredView.renderBackface());
             if (registeredView != null) frame.diagnostics().setPortalInstanceId(registeredView.id().toString());
             frame.diagnostics().setViewPhysicalSide("unknown");

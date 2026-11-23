@@ -10,30 +10,31 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 /**
- * A persistent secondary camera that renders a world view into a reusable
- * texture target.
- *
- * <p>The view owns its render target and may recreate it on resize. Callers
- * should use {@link #output()} and sample {@link SkyesightViewOutput#colorTextureId()}
- * when possible. Raw target access is retained for advanced Minecraft renderer
- * interoperability, but callers must not destroy or resize it. Rendering must
- * be requested on the Minecraft render thread; asynchronous world rendering is
- * not supported.
+ * A camera that renders a world view into a texture it owns. Render thread only.
+ * <p>
+ * Call {@link #render} once per frame you want a fresh image, then sample {@link #output()}. The backing target
+ * can be recreated after a resize, so fetch the output each time instead of keeping the target.
  */
 public interface SkyesightCameraView extends AutoCloseable {
+    /** The id the view was created with. */
     ResourceLocation id();
 
+    /** The dimension it renders. */
     ResourceKey<Level> dimension();
 
+    /** The camera pose, which you can change between renders. */
     SkyesightViewCamera camera();
 
+    /** Moves and turns the camera in one call. */
     default void setCamera(Vec3 position, Quaternionf rotation) {
         camera().setPosition(position);
         camera().setRotation(rotation);
     }
 
+    /** Switches the rendered dimension. Chunks for the new one stream in over the next frames. */
     void setDimension(ResourceKey<Level> dimension);
 
+    /** Terrain draw distance in chunks. */
     int renderDistanceChunks();
 
     /**
@@ -49,18 +50,25 @@ public interface SkyesightCameraView extends AutoCloseable {
      */
     void setRemoteLoadRadiusLimit(int radiusChunks);
 
+    /** Vertical field of view in degrees. */
     float fov();
 
+    /** Changes the field of view. */
     void setFov(float fov);
 
+    /** What the view draws. */
     SkyesightViewRenderOptions renderOptions();
 
+    /** Changes what the view draws. */
     void setRenderOptions(SkyesightViewRenderOptions options);
 
+    /** Changes the output size in pixels. The backing target is recreated on the next render. */
     void resize(int width, int height);
 
+    /** Output width in pixels. */
     int width();
 
+    /** Output height in pixels. */
     int height();
 
     /**
@@ -85,8 +93,10 @@ public interface SkyesightCameraView extends AutoCloseable {
      */
     SkyesightViewOutput output();
 
+    /** True once the view has been closed. */
     boolean isClosed();
 
+    /** Closes the view and frees its target. Same as destroying it through the API. */
     @Override
     void close();
 }

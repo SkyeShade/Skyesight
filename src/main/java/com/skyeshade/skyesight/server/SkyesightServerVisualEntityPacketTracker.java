@@ -1,9 +1,10 @@
 package com.skyeshade.skyesight.server;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.SkyesightPortalEntityPoolConfig;
 import com.skyeshade.skyesight.SkyesightNativeVisualEntityRoutingDebug;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.entity.PortalMultipartEntityUtil;
 import com.mojang.datafixers.util.Pair;
@@ -57,7 +58,7 @@ public final class SkyesightServerVisualEntityPacketTracker {
         }
         SkyesightNativeVisualEntityRoutingDebug.serverTrackerUpdate(watch.viewId());
 
-        RegisteredPortalView view = SkyesightPortalApi.getPortal(watch.viewId().toString());
+        RegisteredPortalView view = PortalViews.getPortal(watch.viewId().toString());
         if (view == null || !view.active() || !view.isCrossDimension()
                 || !view.target().dimension().equals(level.dimension())) {
             clearWatch(receivingPlayer, watch.viewId());

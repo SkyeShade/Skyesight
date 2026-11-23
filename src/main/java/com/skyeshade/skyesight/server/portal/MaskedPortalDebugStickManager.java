@@ -1,10 +1,11 @@
 package com.skyeshade.skyesight.server.portal;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.api.PortalEndpoint;
-import com.skyeshade.skyesight.api.PortalRegistrationResult;
+import com.skyeshade.skyesight.api.internal.PortalRegistrationResult;
 import com.skyeshade.skyesight.api.PortalRenderSettings;
 import com.skyeshade.skyesight.api.PortalStencilMask;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.SkyesightItems;
@@ -84,9 +85,9 @@ public final class MaskedPortalDebugStickManager {
         state.endpointB = endpoint;
         removeEndpointMarker(player.server, state);
 
-        PortalRenderSettings settings = PortalRenderSettings.defaultsAutoStencil()
+        PortalRenderSettings settings = PortalRenderSettings.defaults()
                 .withStencilMask(PortalStencilMask.alphaBinary(DEBUG_MASK_TEXTURE));
-        PortalRegistrationResult result = SkyesightPortalApi.registerPortalPair(
+        PortalRegistrationResult result = PortalViews.registerPortalPair(
                 PORTAL_A_ID,
                 state.endpointA,
                 PORTAL_B_ID,
@@ -124,7 +125,7 @@ public final class MaskedPortalDebugStickManager {
         }
         boolean registeredPairExists = hasRegisteredStickPair();
         PortalRegistrationResult result = registeredPairExists
-                ? SkyesightPortalApi.disablePortalOrPair(PORTAL_A_ID)
+                ? PortalViews.disablePortalOrPair(PORTAL_A_ID)
                 : PortalRegistrationResult.failure("no registered masked debug stick portal pair");
         player.sendSystemMessage(Component.literal(
                 result.success()
@@ -147,15 +148,15 @@ public final class MaskedPortalDebugStickManager {
     }
 
     private static boolean hasRegisteredStickPair() {
-        return SkyesightPortalApi.getPortal(PORTAL_A_ID) != null || SkyesightPortalApi.getPortal(PORTAL_B_ID) != null;
+        return PortalViews.getPortal(PORTAL_A_ID) != null || PortalViews.getPortal(PORTAL_B_ID) != null;
     }
 
     private static PortalRegistrationResult removeRegisteredStickPair() {
-        PortalRegistrationResult result = SkyesightPortalApi.removePortalOrPair(PORTAL_A_ID);
+        PortalRegistrationResult result = PortalViews.removePortalOrPair(PORTAL_A_ID);
         if (result.success()) {
             return result;
         }
-        return SkyesightPortalApi.removePortalOrPair(PORTAL_B_ID);
+        return PortalViews.removePortalOrPair(PORTAL_B_ID);
     }
 
     public static String status(ServerPlayer player) {
@@ -174,8 +175,8 @@ public final class MaskedPortalDebugStickManager {
     }
 
     private static void logCompactRegisteredPair() {
-        RegisteredPortalView viewA = SkyesightPortalApi.getPortal(PORTAL_A_ID);
-        RegisteredPortalView viewB = SkyesightPortalApi.getPortal(PORTAL_B_ID);
+        RegisteredPortalView viewA = PortalViews.getPortal(PORTAL_A_ID);
+        RegisteredPortalView viewB = PortalViews.getPortal(PORTAL_B_ID);
         if (viewA == null || viewB == null) {
             Skyesight.LOGGER.warn(
                     "[Skyesight] Masked debug portal pair registered but lookup failed: {} present={} {} present={}",

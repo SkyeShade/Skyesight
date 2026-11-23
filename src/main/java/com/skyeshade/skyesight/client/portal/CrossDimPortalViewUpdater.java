@@ -1,7 +1,7 @@
 package com.skyeshade.skyesight.client.portal;
 
 import com.skyeshade.skyesight.client.render.PortalSecondaryWorldRenderer;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.PortalEndpoint;
 import com.skyeshade.skyesight.server.SkyesightSecondaryWatchRegion;
 

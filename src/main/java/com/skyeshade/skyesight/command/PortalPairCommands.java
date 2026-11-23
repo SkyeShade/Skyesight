@@ -37,7 +37,7 @@ public final class PortalPairCommands {
                 .then(Commands.literal("remove").executes(c -> {
                     var player = c.getSource().getPlayerOrException();
                     PENDING_A.remove(player.getUUID());
-                    SkyesightPortalApi.removePortalPair(player.server, player.getUUID());
+                    SkyesightPortalApi.remove(player.server, player.getUUID());
                     c.getSource().sendSuccess(() -> Component.literal("Pair removed."), false);
                     return 1;
                 })));

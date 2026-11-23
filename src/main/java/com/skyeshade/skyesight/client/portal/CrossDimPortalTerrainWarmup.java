@@ -1,8 +1,8 @@
 package com.skyeshade.skyesight.client.portal;
 
-import com.skyeshade.skyesight.api.PortalCachePolicy;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
-import com.skyeshade.skyesight.api.SkyesightPortalRegistry;
+import com.skyeshade.skyesight.api.internal.PortalCachePolicy;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.SkyesightPortalRegistry;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;

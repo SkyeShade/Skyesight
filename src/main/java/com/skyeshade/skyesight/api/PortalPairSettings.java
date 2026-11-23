@@ -3,16 +3,19 @@ package com.skyeshade.skyesight.api;
 import java.util.Objects;
 
 /**
- * Server-owned pair policy; the aperture is also the authoritative rendering mask.
+ * Everything about a pair besides where its endpoints are. Build it with {@link #defaults()} and the
+ * {@code with...} methods, or through {@link PortalDefinition.Builder}.
  * <p>
- * {@code entitySplicing} draws the part of an entity that pokes through one endpoint coming out of the
- * other. It is render-only and off by default.
+ * {@code renderBackface} is derived from the sidedness and kept for older callers. {@code sourceTag} is a free-form
+ * label (at most 256 characters) for your own bookkeeping. {@code entitySplicing} draws the part of an entity
+ * that pokes through one endpoint coming out of the other; it's render-only and off by default.
  */
 public record PortalPairSettings(PortalAperture apertureA, PortalAperture apertureB,
                                  PortalRenderSettings renderA, PortalRenderSettings renderB,
                                  boolean renderBackface, String sourceTag,
                                  PortalSidedness sidednessA, PortalSidedness sidednessB,
                                  PortalDirectionality directionality, boolean entitySplicing) {
+    /** Everything except entity splicing, which stays off. */
     public PortalPairSettings(PortalAperture apertureA, PortalAperture apertureB,
                               PortalRenderSettings renderA, PortalRenderSettings renderB,
                               boolean renderBackface, String sourceTag,
@@ -20,6 +23,7 @@ public record PortalPairSettings(PortalAperture apertureA, PortalAperture apertu
                               PortalDirectionality directionality) {
         this(apertureA, apertureB, renderA, renderB, renderBackface, sourceTag, sidednessA, sidednessB, directionality, false);
     }
+    /** Both endpoints {@code renderBackface ? BOTH : FRONT_ONLY}, two-way, no splicing. */
     public PortalPairSettings(PortalAperture apertureA, PortalAperture apertureB,
                               PortalRenderSettings renderA, PortalRenderSettings renderB,
                               boolean renderBackface, String sourceTag) {
@@ -43,42 +47,52 @@ public record PortalPairSettings(PortalAperture apertureA, PortalAperture apertu
             throw new IllegalArgumentException("Server pairs use PortalAperture, not a client-only texture mask");
     }
 
+    /** Rectangular, two-way, both sides open, default render settings, splicing off. */
     public static PortalPairSettings defaults() {
         return new PortalPairSettings(PortalAperture.RECTANGLE, PortalAperture.RECTANGLE,
                 PortalRenderSettings.defaults(), PortalRenderSettings.defaults(), true, "api");
     }
 
+    /** A copy with an aperture for each endpoint. */
     public PortalPairSettings withApertures(PortalAperture a, PortalAperture b) {
         return new PortalPairSettings(a, b, renderA, renderB, renderBackface, sourceTag, sidednessA, sidednessB, directionality, entitySplicing);
     }
 
+    /** A copy with render settings for each direction. Masks aren't allowed here. */
     public PortalPairSettings withRenderSettings(PortalRenderSettings a, PortalRenderSettings b) {
         return new PortalPairSettings(apertureA, apertureB, a, b, renderBackface, sourceTag, sidednessA, sidednessB, directionality, entitySplicing);
     }
 
+    /** A copy with a different label. */
     public PortalPairSettings withSourceTag(String sourceTag) {
         return new PortalPairSettings(apertureA, apertureB, renderA, renderB, renderBackface, sourceTag, sidednessA, sidednessB, directionality, entitySplicing);
     }
 
+    /** Shorthand for {@link #withSides} with BOTH (true) or FRONT_ONLY (false) on both endpoints. */
     public PortalPairSettings withRenderBackface(boolean renderBackface) {
         return withSides(renderBackface ? PortalSidedness.BOTH : PortalSidedness.FRONT_ONLY,
                 renderBackface ? PortalSidedness.BOTH : PortalSidedness.FRONT_ONLY);
     }
 
+    /** Sidedness of endpoint A ({@code fromA}) or B. */
     public PortalSidedness sides(boolean fromA) { return fromA ? sidednessA : sidednessB; }
 
+    /** Aperture of endpoint A ({@code fromA}) or B. */
     public PortalAperture aperture(boolean fromA) { return fromA ? apertureA : apertureB; }
 
+    /** A copy with sidedness for each endpoint. */
     public PortalPairSettings withSides(PortalSidedness a, PortalSidedness b) {
         return new PortalPairSettings(apertureA, apertureB, renderA, renderB,
                 a != PortalSidedness.FRONT_ONLY || b != PortalSidedness.FRONT_ONLY, sourceTag, a, b, directionality, entitySplicing);
     }
 
+    /** A copy with different open directions. */
     public PortalPairSettings withDirectionality(PortalDirectionality directionality) {
         return new PortalPairSettings(apertureA, apertureB, renderA, renderB, renderBackface,
                 sourceTag, sidednessA, sidednessB, directionality, entitySplicing);
     }
 
+    /** A copy with entity splicing switched on or off. */
     public PortalPairSettings withEntitySplicing(boolean entitySplicing) {
         return new PortalPairSettings(apertureA, apertureB, renderA, renderB, renderBackface,
                 sourceTag, sidednessA, sidednessB, directionality, entitySplicing);

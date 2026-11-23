@@ -11,11 +11,17 @@ import org.joml.Quaternionf;
 import java.util.Optional;
 
 /**
- * Entry point for persistent camera-to-texture views.
+ * The simple way to get a world view rendered into a texture, for screens, lenses, monitors and the like.
+ * Call on the render thread. Views last until you destroy them or the player leaves the world; recreate them as
+ * needed, nothing is saved.
  */
 public final class SkyesightCameraApi {
     private SkyesightCameraApi() {}
 
+    /**
+     * A view with a 70 degree field of view, 8 chunks of terrain and default options. Returns the existing
+     * view if one with this id is open.
+     */
     public static SkyesightCameraView create(
             ResourceLocation id,
             ResourceKey<Level> dimension,
@@ -37,6 +43,10 @@ public final class SkyesightCameraApi {
         );
     }
 
+    /**
+     * A view with every setting given. {@code fov} is the vertical field of view in degrees. Returns the
+     * existing view if one with this id is open.
+     */
     public static SkyesightCameraView create(
             ResourceLocation id,
             ResourceKey<Level> dimension,
@@ -62,10 +72,12 @@ public final class SkyesightCameraApi {
         ));
     }
 
+    /** The view with this id, if it's open. */
     public static Optional<SkyesightCameraView> get(ResourceLocation id) {
         return SkyesightApi.get().getView(id).map(view -> view);
     }
 
+    /** Closes the view. False if there was no such view. */
     public static boolean destroy(ResourceLocation id) {
         return SkyesightApi.get().destroyView(id);
     }

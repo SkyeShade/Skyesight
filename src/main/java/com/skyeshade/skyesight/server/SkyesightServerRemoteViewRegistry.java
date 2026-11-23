@@ -1,6 +1,6 @@
 package com.skyeshade.skyesight.server;
 
-import com.skyeshade.skyesight.api.SkyesightPortalRegistry;
+import com.skyeshade.skyesight.api.internal.SkyesightPortalRegistry;
 import com.skyeshade.skyesight.remote.SkyesightRemoteViewRegistration;
 import com.skyeshade.skyesight.server.portal.PortalPairManager;
 import net.minecraft.resources.ResourceKey;

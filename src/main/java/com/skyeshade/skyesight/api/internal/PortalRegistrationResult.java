@@ -1,4 +1,6 @@
-package com.skyeshade.skyesight.api;
+package com.skyeshade.skyesight.api.internal;
+
+import com.skyeshade.skyesight.api.*;
 
 import net.minecraft.resources.ResourceLocation;
 

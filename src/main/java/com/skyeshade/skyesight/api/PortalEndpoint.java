@@ -7,6 +7,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
+/**
+ * One side of a portal: a rectangle in a dimension.
+ * <p>
+ * {@code center} is the middle of the rectangle. {@code facing} is the direction you look when you look into it;
+ * the side you stand on to do that is the front, and the normal points back at you. {@code rotation} is derived
+ * from {@code facing} unless you pass your own (null means derive it). Width and height are in blocks, at most
+ * {@link #MAX_SIZE}. {@code id} is a label for logs and debugging; pairs are identified by their UUID instead.
+ */
 public record PortalEndpoint(
         String id,
         ResourceKey<Level> dimension,
@@ -16,8 +24,11 @@ public record PortalEndpoint(
         float width,
         float height
 ) {
+    /** Width used by the factories that don't take a size. */
     public static final float DEFAULT_WIDTH = 1.0F;
+    /** Height used by the factories that don't take a size. */
     public static final float DEFAULT_HEIGHT = 2.0F;
+    /** Largest allowed width or height, in blocks. */
     public static final float MAX_SIZE = 64.0F;
 
     public PortalEndpoint {
@@ -41,50 +52,40 @@ public record PortalEndpoint(
         validateSize(width, height);
     }
 
-    public PortalEndpoint(String id, ResourceKey<Level> dimension, Vec3 center, Direction facing, Quaternionf rotation) {
-        this(id, dimension, center, facing, rotation, DEFAULT_WIDTH, DEFAULT_HEIGHT);
-    }
-
-    public PortalEndpoint(String id, Vec3 center, Direction facing, Quaternionf rotation, float width, float height) {
-        this(id, Level.OVERWORLD, center, facing, rotation, width, height);
-    }
-
-    public PortalEndpoint(String id, Vec3 center, Direction facing, Quaternionf rotation) {
-        this(id, Level.OVERWORLD, center, facing, rotation, DEFAULT_WIDTH, DEFAULT_HEIGHT);
-    }
-
+    /** A {@link #DEFAULT_WIDTH} by {@link #DEFAULT_HEIGHT} endpoint. */
     public static PortalEndpoint of(String id, ResourceKey<Level> dimension, Vec3 center, Direction facing) {
         return of(id, dimension, center, facing, DEFAULT_WIDTH, DEFAULT_HEIGHT);
     }
 
+    /** The usual way to make an endpoint. */
     public static PortalEndpoint of(String id, ResourceKey<Level> dimension, Vec3 center, Direction facing, float width, float height) {
         return new PortalEndpoint(id, dimension, center, facing, rotationForFacing(facing), width, height);
     }
 
+    /** Overworld shorthand, default size. */
     public static PortalEndpoint of(String id, Vec3 center, Direction facing) {
         return of(id, Level.OVERWORLD, center, facing, DEFAULT_WIDTH, DEFAULT_HEIGHT);
     }
 
+    /** Overworld shorthand. */
     public static PortalEndpoint of(String id, Vec3 center, Direction facing, float width, float height) {
         return of(id, Level.OVERWORLD, center, facing, width, height);
     }
 
+    /** A copy with a new size. */
     public PortalEndpoint size(float width, float height) {
         return new PortalEndpoint(this.id, this.dimension, this.center, this.facing, this.rotation, width, height);
     }
 
-    public PortalEndpoint width(float width) {
-        return size(width, this.height);
-    }
-
-    public PortalEndpoint height(float height) {
-        return size(this.width, height);
-    }
-
+    /** A copy in another dimension. */
     public PortalEndpoint withDimension(ResourceKey<Level> dimension) {
         return new PortalEndpoint(this.id, dimension, this.center, this.facing, this.rotation, this.width, this.height);
     }
 
+    /**
+     * An endpoint flush against the face of {@code clickedPos}, the way the debug sticks place one. On a wall
+     * face it faces into the block; on a floor or ceiling it falls back to {@code playerFacing}.
+     */
     public static PortalEndpoint fromBlockHit(
             String id,
             ResourceKey<Level> dimension,
@@ -116,6 +117,7 @@ public record PortalEndpoint(
         return of(id, dimension, center, facing, width, height);
     }
 
+    /** Throws unless both sizes are finite, positive and at most {@link #MAX_SIZE}. */
     public static void validateSize(float width, float height) {
         if (!Float.isFinite(width) || !Float.isFinite(height)) {
             throw new IllegalArgumentException("Portal endpoint width/height must be finite");
@@ -128,6 +130,7 @@ public record PortalEndpoint(
         }
     }
 
+    /** The rotation an endpoint gets for {@code facing} when you don't pass one. */
     public static Quaternionf rotationForFacing(Direction facing) {
         return switch (facing) {
             case NORTH -> new Quaternionf();
@@ -139,6 +142,7 @@ public record PortalEndpoint(
         };
     }
 
+    /** A rotation from degrees, applied yaw (Y), then pitch (X), then roll (Z). For tilted endpoints. */
     public static Quaternionf rotationFromYawPitchRoll(float yawDegrees, float pitchDegrees, float rollDegrees) {
         return new Quaternionf()
                 .rotateY((float) Math.toRadians(yawDegrees))

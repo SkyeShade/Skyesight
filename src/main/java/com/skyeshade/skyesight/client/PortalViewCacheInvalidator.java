@@ -1,8 +1,8 @@
 package com.skyeshade.skyesight.client;
 
-import com.skyeshade.skyesight.api.PortalCachePolicy;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
-import com.skyeshade.skyesight.api.SkyesightPortalRegistry;
+import com.skyeshade.skyesight.api.internal.PortalCachePolicy;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.SkyesightPortalRegistry;
 import com.skyeshade.skyesight.client.chunk.SkyesightPortalChunkStorage;
 import com.skyeshade.skyesight.client.portal.CrossDimPortalTerrainWarmup;
 import com.skyeshade.skyesight.client.portal.CrossDimPortalViewUpdater;

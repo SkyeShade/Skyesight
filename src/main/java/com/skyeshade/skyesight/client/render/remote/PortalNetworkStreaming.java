@@ -1,5 +1,6 @@
 package com.skyeshade.skyesight.client.render.remote;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester;
 import com.skyeshade.skyesight.network.SkyesightRemoteViewLifecyclePayload;
@@ -28,7 +29,7 @@ public final class PortalNetworkStreaming {
 
     public static boolean ensure(Minecraft minecraft, ResourceLocation id, ResourceKey<Level> dimension) {
         if (minecraft.getConnection() == null) return false;
-        var portal = SkyesightPortalApi.getPortal(id.toString());
+        var portal = PortalViews.getPortal(id.toString());
         if (portal == null || !portal.active() || !portal.target().dimension().equals(dimension)) return false;
         var lease = new Lease(portal.generation(), dimension);
         if (lease.equals(LEASES.get(id))) return true;
@@ -51,7 +52,7 @@ public final class PortalNetworkStreaming {
     }
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         for (var id : List.copyOf(LEASES.keySet())) {
-            var portal = SkyesightPortalApi.getPortal(id.toString());
+            var portal = PortalViews.getPortal(id.toString());
             var lease = LEASES.get(id);
             if (portal == null || !portal.active() || portal.generation() != lease.generation
                     || !portal.target().dimension().equals(lease.dimension)) retire(id);

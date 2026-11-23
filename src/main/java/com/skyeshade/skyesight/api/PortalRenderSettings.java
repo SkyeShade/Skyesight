@@ -1,5 +1,12 @@
 package com.skyeshade.skyesight.api;
 
+/**
+ * How much of the far side a portal view draws, per direction of a pair. Radii are in chunks.
+ * <p>
+ * {@code stencilRef} is assigned automatically when left at {@link #AUTO_STENCIL_REF}. {@code rendersView} false
+ * keeps the endpoint registered without drawing anything through it. Start from {@link #defaults()} and change
+ * what you need; smaller terrain and entity radii are the main knob for cost.
+ */
 public record PortalRenderSettings(
         boolean enabled,
         boolean rendersView,
@@ -19,13 +26,15 @@ public record PortalRenderSettings(
         boolean renderParticles,
         PortalStencilMask stencilMask
 ) {
-    /**
-     * Registration-time sentinel for automatic stencil reference assignment.
-     * Rendered portal views must use a positive final stencil reference.
-     */
+    /** Let the registry pick a free stencil reference. Use this unless you have a reason not to. */
     public static final int AUTO_STENCIL_REF = 0;
+    /** How far a same-dimension view reuses chunks the player already has loaded. */
     public static final int DEFAULT_SAME_DIM_PLAYER_LOADED_REUSE_RADIUS_CHUNKS = 10;
 
+    /**
+     * Short form: the portal-owned radius follows {@code terrainChunkRadius}, same-dimension views reuse the
+     * player's chunks, and there is no mask.
+     */
     public PortalRenderSettings(
             boolean enabled,
             boolean rendersView,
@@ -63,28 +72,12 @@ public record PortalRenderSettings(
     }
 
 
+    /** Everything on, 8 chunks of terrain, 4 of entities, and an automatically assigned stencil reference. */
     public static PortalRenderSettings defaults() {
-        return defaultsWithInternalStencilRef(AUTO_STENCIL_REF);
-    }
-
-    public static PortalRenderSettings defaultsAutoStencil() {
-        return defaults();
-    }
-
-    /**
-     * @deprecated Normal portal registrations should use automatic stencil assignment.
-     * Explicit refs are retained for internal deterministic debug registrations.
-     */
-    @Deprecated
-    public static PortalRenderSettings defaults(int stencilRef) {
-        return defaultsWithInternalStencilRef(stencilRef);
-    }
-
-    static PortalRenderSettings defaultsWithInternalStencilRef(int stencilRef) {
         return new PortalRenderSettings(
                 true,
                 true,
-                stencilRef,
+                AUTO_STENCIL_REF,
                 8,
                 8,
                 DEFAULT_SAME_DIM_PLAYER_LOADED_REUSE_RADIUS_CHUNKS,
@@ -102,7 +95,8 @@ public record PortalRenderSettings(
         );
     }
 
-    PortalRenderSettings withInternalStencilRef(int stencilRef) {
+    /** A copy with a fixed stencil reference. Leave it at {@link #AUTO_STENCIL_REF} unless you manage refs yourself. */
+    public PortalRenderSettings withStencilRef(int stencilRef) {
         return new PortalRenderSettings(
                 this.enabled,
                 this.rendersView,
@@ -124,6 +118,7 @@ public record PortalRenderSettings(
         );
     }
 
+    /** A copy with a mask. Not allowed on pairs; use {@link PortalAperture} there. */
     public PortalRenderSettings withStencilMask(PortalStencilMask stencilMask) {
         return new PortalRenderSettings(
                 this.enabled,

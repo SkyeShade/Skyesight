@@ -1,8 +1,8 @@
 package com.skyeshade.skyesight.server;
 
-import com.skyeshade.skyesight.api.PortalCachePolicy;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
-import com.skyeshade.skyesight.api.SkyesightPortalRegistry;
+import com.skyeshade.skyesight.api.internal.PortalCachePolicy;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.SkyesightPortalRegistry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;

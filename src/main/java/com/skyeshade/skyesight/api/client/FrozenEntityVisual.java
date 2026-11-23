@@ -21,9 +21,9 @@ import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 
 /**
- * Detached, fixed-time visual. No gameplay entity or ClientLevel is retained. Close when finished.
- * Rendering uses an unregistered, unticked surrogate and the current type/skin EntityRenderer.
- * Caller owns buffers and must flush them normally. All operations require the render thread.
+ * A frozen copy of an entity's look that you can draw cut by a plane, whole or in halves. Made by
+ * {@link SkyesightEntitySliceApi#capture}. It holds no live entity or level. Render thread only, and close it
+ * when you're done; you own and flush the buffers you draw into.
  */
 public final class FrozenEntityVisual implements AutoCloseable {
     private FrozenVisualState state;
@@ -41,23 +41,27 @@ public final class FrozenEntityVisual implements AutoCloseable {
         state = new FrozenVisualState(entity);
     }
 
+    /** Where the entity was when captured. */
     public Vec3 position() { return position; }
     /** Collision bounds at capture, not a tight bound on held items, wings or other features. */
     public AABB bounds() { return bounds; }
+    /** The captured entity's type id. */
     public ResourceLocation entityType() { return entityType; }
+    /** True once closed. */
     public boolean isClosed() { return state == null; }
 
     /**
-     * pose must be the world pass's camera-relative root, before translating to the entity.
-     * plane is in capture-world coordinates. root maps offsets from position() to output-world
-     * offsets from position(). It transforms BOTH geometry and cut, letting halves move apart.
-     * camera must belong to this render pass (including recursive/secondary cameras).
+     * Draws the visual cut by {@code plane}, keeping {@code side}. {@code pose} is the world pass's camera-relative
+     * pose, before any translation to the entity, and {@code camera} is that pass's camera position (secondary
+     * and portal cameras included). {@code plane} is in the coordinates of the capture. {@code root} moves the
+     * result, cut and all, relative to {@link #position()}; use it to slide halves apart. Uncapped.
      */
     public void render(PoseStack pose, MultiBufferSource buffers, int light, Vec3 camera,
                        SkyesightClipPlane plane, ClipSide side, Matrix4fc root) {
         render(pose,buffers,light,camera,plane,side,root,SliceRenderOptions.UNCAPPED);
     }
 
+    /** Same, with a material for the cut face. */
     public void render(PoseStack pose, MultiBufferSource buffers, int light, Vec3 camera,
                        SkyesightClipPlane plane, ClipSide side, Matrix4fc root, SliceRenderOptions options) {
         RenderSystem.assertOnRenderThread();
@@ -96,18 +100,20 @@ public final class FrozenEntityVisual implements AutoCloseable {
         }
     }
 
+    /** Same, uncapped and left where it was captured. */
     public void render(PoseStack pose, MultiBufferSource buffers, int light, Vec3 camera,
                        SkyesightClipPlane plane, ClipSide side) {
         render(pose, buffers, light, camera, plane, side, new Matrix4f());
     }
 
-    /** One captured pose, opposite signs, independently movable root transforms. */
+    /** Draws both halves of one cut, each moved by its own root transform, so they can come apart. Uncapped. */
     public void renderHalves(PoseStack pose, MultiBufferSource buffers, int light, Vec3 camera,
                              SkyesightClipPlane plane, Matrix4fc positiveRoot, Matrix4fc negativeRoot) {
         render(pose, buffers, light, camera, plane, ClipSide.POSITIVE, positiveRoot);
         render(pose, buffers, light, camera, plane, ClipSide.NEGATIVE, negativeRoot);
     }
 
+    /** Same, with a material for the cut faces. */
     public void renderHalves(PoseStack pose, MultiBufferSource buffers, int light, Vec3 camera,
                              SkyesightClipPlane plane, Matrix4fc positiveRoot, Matrix4fc negativeRoot, SliceRenderOptions options) {
         render(pose,buffers,light,camera,plane,ClipSide.POSITIVE,positiveRoot,options);
@@ -133,5 +139,6 @@ public final class FrozenEntityVisual implements AutoCloseable {
         return new AABB(min.add(position), max.add(position));
     }
 
+    /** Frees the captured state. Safe to call twice. */
     @Override public void close() { RenderSystem.assertOnRenderThread(); state = null; }
 }

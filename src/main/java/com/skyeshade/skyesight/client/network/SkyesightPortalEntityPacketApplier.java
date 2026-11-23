@@ -1,8 +1,9 @@
 package com.skyeshade.skyesight.client.network;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.network.*;
 
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.client.world.SkyesightPortalEntityPool;
 import com.skyeshade.skyesight.client.world.SkyesightPortalEntityPoolLeakTripwire;
@@ -56,7 +57,7 @@ public final class SkyesightPortalEntityPacketApplier {
             return;
         }
 
-        RegisteredPortalView view = SkyesightPortalApi.getPortal(payload.viewId().toString());
+        RegisteredPortalView view = PortalViews.getPortal(payload.viewId().toString());
         if (view == null) {
             SkyesightNativeVisualEntityRoutingDebug.clientDrop(payload.viewId(), "view_missing");
             return;

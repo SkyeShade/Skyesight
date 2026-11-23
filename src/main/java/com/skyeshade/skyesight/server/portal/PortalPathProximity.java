@@ -1,9 +1,10 @@
 package com.skyeshade.skyesight.server.portal;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.SkyesightDebugConfig;
 import com.skyeshade.skyesight.api.PortalEndpoint;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.network.SkyesightProxyMarkerPayload;
 import com.skyeshade.skyesight.server.SkyesightSecondaryWatchRegion;
@@ -1515,7 +1516,7 @@ public final class PortalPathProximity {
 
     private static Map<ResourceLocation, PortalBridge> registryBridges() {
         Map<ResourceLocation, PortalBridge> bridges = new HashMap<>();
-        for (RegisteredPortalView view : SkyesightPortalApi.getAllPortals()) {
+        for (RegisteredPortalView view : PortalViews.getAllPortals()) {
             putBridge(bridges, view);
         }
         return bridges;

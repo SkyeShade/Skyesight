@@ -1,5 +1,6 @@
 package com.skyeshade.skyesight.command;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -10,8 +11,8 @@ import com.skyeshade.skyesight.SkyesightDebugPortalRegistrations;
 import com.skyeshade.skyesight.SkyesightItems;
 import com.skyeshade.skyesight.SkyesightNativeVisualEntityRoutingDebug;
 import com.skyeshade.skyesight.api.PortalEndpoint;
-import com.skyeshade.skyesight.api.PortalRegistrationResult;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.PortalRegistrationResult;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.server.PortalSimulationCoordinator;
 import com.skyeshade.skyesight.server.portal.DebugPortalStickManager;
@@ -442,7 +443,7 @@ public final class SkyesightCommandRegistrar {
                                                 .then(Commands.argument("id", StringArgumentType.word())
                                                         .executes(context -> {
                                                             String id = StringArgumentType.getString(context, "id");
-                                                            boolean removed = SkyesightPortalApi.removePortal(id);
+                                                            boolean removed = PortalViews.removePortal(id);
                                                             String status = removed ? "removed " + id : "not found " + id;
                                                             context.getSource().sendSuccess(() -> Component.literal("[Skyesight] Portal API: " + status), true);
                                                             return removed ? 1 : 0;
@@ -453,7 +454,7 @@ public final class SkyesightCommandRegistrar {
                                                                 .executes(context -> {
                                                                     String idA = StringArgumentType.getString(context, "idA");
                                                                     String idB = StringArgumentType.getString(context, "idB");
-                                                                    boolean removed = SkyesightPortalApi.removePortalPair(idA, idB);
+                                                                    boolean removed = PortalViews.removePortalPair(idA, idB);
                                                                     String status = removed ? "removed pair " + idA + "/" + idB : "pair not found " + idA + "/" + idB;
                                                                     context.getSource().sendSuccess(() -> Component.literal("[Skyesight] Portal API: " + status), true);
                                                                     return removed ? 1 : 0;
@@ -505,7 +506,7 @@ public final class SkyesightCommandRegistrar {
                                                                     Direction facingB = facingA.getOpposite();
                                                                     Vec3 posA = source.getPosition();
                                                                     Vec3 posB = posA.add(facingA.getStepX() * 3.0D, facingA.getStepY() * 3.0D, facingA.getStepZ() * 3.0D);
-                                                                    PortalRegistrationResult result = SkyesightPortalApi.registerPortalPair(
+                                                                    PortalRegistrationResult result = PortalViews.registerPortalPair(
                                                                             StringArgumentType.getString(context, "idA"),
                                                                             PortalEndpoint.of("A", source.getLevel().dimension(), posA, facingA, 1.0F, 2.0F),
                                                                             StringArgumentType.getString(context, "idB"),
@@ -687,7 +688,7 @@ public final class SkyesightCommandRegistrar {
         PortalEndpoint.validateSize(width, height);
         PortalEndpoint source = PortalEndpoint.of("source", parseDimension(sourceDim), new Vec3(sourceX, sourceY, sourceZ), parseFacing(sourceFacing), width, height);
         PortalEndpoint target = PortalEndpoint.of("target", parseDimension(targetDim), new Vec3(targetX, targetY, targetZ), parseFacing(targetFacing), width, height);
-        PortalRegistrationResult result = SkyesightPortalApi.registerPortal(id, source, target, true, null, "command", true, renderBackface);
+        PortalRegistrationResult result = PortalViews.registerPortal(id, source, target, true, null, "command", true, renderBackface);
         sender.send(() -> Component.literal("[Skyesight] Portal API: " + result.message()), true);
         return result.success() ? 1 : 0;
     }
@@ -749,7 +750,7 @@ public final class SkyesightCommandRegistrar {
         PortalEndpoint.validateSize(width, height);
         PortalEndpoint a = PortalEndpoint.of("A", parseDimension(dimA), new Vec3(xA, yA, zA), parseFacing(facingA), width, height);
         PortalEndpoint b = PortalEndpoint.of("B", parseDimension(dimB), new Vec3(xB, yB, zB), parseFacing(facingB), width, height);
-        PortalRegistrationResult result = SkyesightPortalApi.registerPortalPair(idA, a, idB, b, true, true, "command", true, renderBackface);
+        PortalRegistrationResult result = PortalViews.registerPortalPair(idA, a, idB, b, true, true, "command", true, renderBackface);
         sender.send(() -> Component.literal("[Skyesight] Portal API: " + result.message()), true);
         return result.success() ? 1 : 0;
     }
@@ -791,7 +792,7 @@ public final class SkyesightCommandRegistrar {
     }
 
     private static String portalApiList() {
-        List<RegisteredPortalView> portals = SkyesightPortalApi.getAllPortals();
+        List<RegisteredPortalView> portals = PortalViews.getAllPortals();
         if (portals.isEmpty()) {
             return "no portals registered";
         }

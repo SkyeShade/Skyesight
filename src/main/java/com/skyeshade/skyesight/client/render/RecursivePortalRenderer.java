@@ -1,5 +1,7 @@
 package com.skyeshade.skyesight.client.render;
 
+import com.skyeshade.skyesight.portal.*;
+import com.skyeshade.skyesight.api.internal.*;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.skyeshade.skyesight.api.*;
@@ -58,14 +60,14 @@ public final class RecursivePortalRenderer {
         if (path == null) {
             if (parent.view().diagnostics().cameraView()) return;
             var id = parent.viewId();
-            if (id == null || SkyesightPortalApi.getPortal(id.toString()) == null) return;
+            if (id == null || PortalViews.getPortal(id.toString()) == null) return;
             path = new PortalRecursionPath(List.of(id), SkyesightClientConfig.maxPortalRecursionDepth());
         }
         if (!path.canDescend() || remaining <= 0) return;
         var camera = parent.view().camera();
-        var entered = SkyesightPortalApi.getPortal(path.portals().getLast().toString());
+        var entered = PortalViews.getPortal(path.portals().getLast().toString());
         double distance = Math.min(parent.options().terrainRadius()*16.0, SkyesightClientConfig.PORTAL_RENDER_DISTANCE_BLOCKS.get());
-        var candidates = SkyesightPortalApi.getAllPortals().stream()
+        var candidates = PortalViews.getAllPortals().stream()
                 .filter(p -> p.active() && p.renderSettings().enabled() && p.renderSettings().rendersView())
                 .filter(p -> !"portal_region".equals(p.sourceTag())) // Region observer activation is depth-1 only.
                 // This surface is the current scene's exit boundary, not another portal in it.

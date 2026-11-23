@@ -1,11 +1,12 @@
 package com.skyeshade.skyesight;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.api.PortalEndpoint;
-import com.skyeshade.skyesight.api.PortalCachePolicy;
+import com.skyeshade.skyesight.api.internal.PortalCachePolicy;
 import com.skyeshade.skyesight.api.PortalRenderSettings;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
-import com.skyeshade.skyesight.api.SkyesightPortalRegistry;
+import com.skyeshade.skyesight.api.internal.SkyesightPortalRegistry;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
@@ -62,9 +63,9 @@ public final class SkyesightDebugPortalRegistrations {
         registerLifecycleListener();
         int removed = 0;
         for (String id : DEFAULT_PORTAL_IDS) {
-            ResourceLocation parsed = SkyesightPortalApi.parseId(id);
+            ResourceLocation parsed = PortalViews.parseId(id);
             removedDefaultPortalIdsThisSession.add(parsed);
-            if (SkyesightPortalApi.removePortal(id)) {
+            if (PortalViews.removePortal(id)) {
                 removed++;
             }
         }
@@ -103,7 +104,7 @@ public final class SkyesightDebugPortalRegistrations {
             return false;
         }
         for (String defaultId : DEFAULT_PORTAL_IDS) {
-            if (SkyesightPortalApi.parseId(defaultId).equals(id)) {
+            if (PortalViews.parseId(defaultId).equals(id)) {
                 return true;
             }
         }
@@ -173,15 +174,15 @@ public final class SkyesightDebugPortalRegistrations {
             boolean renderA,
             boolean renderB
     ) {
-        ResourceLocation parsedA = SkyesightPortalApi.parseId(idA);
-        ResourceLocation parsedB = SkyesightPortalApi.parseId(idB);
+        ResourceLocation parsedA = PortalViews.parseId(idA);
+        ResourceLocation parsedB = PortalViews.parseId(idB);
         if (removedDefaultPortalIdsThisSession.contains(parsedA) || removedDefaultPortalIdsThisSession.contains(parsedB)) {
             return 0;
         }
-        if (SkyesightPortalApi.containsPortal(idA) || SkyesightPortalApi.containsPortal(idB)) {
+        if (PortalViews.containsPortal(idA) || PortalViews.containsPortal(idB)) {
             return 0;
         }
-        SkyesightPortalApi.registerPortalPair(idA, a, idB, b, settingsA, settingsB, renderA, renderB, "debug-default", true, true);
+        PortalViews.registerPortalPair(idA, a, idB, b, settingsA, settingsB, renderA, renderB, "debug-default", true, true);
         return 2;
     }
 
@@ -193,11 +194,11 @@ public final class SkyesightDebugPortalRegistrations {
             boolean render,
             String pairedId
     ) {
-        ResourceLocation parsed = SkyesightPortalApi.parseId(id);
-        if (removedDefaultPortalIdsThisSession.contains(parsed) || SkyesightPortalApi.containsPortal(id)) {
+        ResourceLocation parsed = PortalViews.parseId(id);
+        if (removedDefaultPortalIdsThisSession.contains(parsed) || PortalViews.containsPortal(id)) {
             return 0;
         }
-        SkyesightPortalApi.registerPortal(id, source, target, settings, render, pairedId, "debug-default", true, true);
+        PortalViews.registerPortal(id, source, target, settings, render, pairedId, "debug-default", true, true);
         return 1;
     }
 

@@ -1,4 +1,6 @@
-package com.skyeshade.skyesight.api;
+package com.skyeshade.skyesight.api.internal;
+
+import com.skyeshade.skyesight.api.*;
 
 import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.remote.SkyesightRemoteViewRegistry;
@@ -38,9 +40,9 @@ public final class SkyesightPortalRegistry {
             throw new IllegalArgumentException("Portal id already registered: " + id);
         }
         if (renderSettings == null) {
-            renderSettings = PortalRenderSettings.defaultsWithInternalStencilRef(nextStencilRef());
+            renderSettings = PortalRenderSettings.defaults().withStencilRef(nextStencilRef());
         } else if (renderSettings.stencilRef() <= 0 || stencilRefInUseByOther(id, renderSettings.stencilRef())) {
-            renderSettings = renderSettings.withInternalStencilRef(nextStencilRef());
+            renderSettings = renderSettings.withStencilRef(nextStencilRef());
         }
         RegisteredPortalView newView = new RegisteredPortalView(
                 id,

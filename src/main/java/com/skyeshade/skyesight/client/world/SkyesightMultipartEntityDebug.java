@@ -1,7 +1,8 @@
 package com.skyeshade.skyesight.client.world;
 
+import com.skyeshade.skyesight.api.internal.PortalViews;
 import com.skyeshade.skyesight.Skyesight;
-import com.skyeshade.skyesight.api.RegisteredPortalView;
+import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.client.render.entity.PortalMultipartPartEligibility;
 import com.skyeshade.skyesight.entity.PortalMultipartEntityUtil;
@@ -54,7 +55,7 @@ public final class SkyesightMultipartEntityDebug {
             }
         });
 
-        for (RegisteredPortalView view : SkyesightPortalApi.getAllPortals()) {
+        for (RegisteredPortalView view : PortalViews.getAllPortals()) {
             if (rows.size() >= 16 || view == null) {
                 continue;
             }

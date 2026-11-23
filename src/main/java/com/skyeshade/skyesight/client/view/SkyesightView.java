@@ -241,21 +241,17 @@ public final class SkyesightView implements SkyesightViewHandle {
     }
 
     @Override
-    public TextureTarget outputTarget() {
+    public TextureTarget textureTarget() {
         return this.target;
     }
 
     @Override
-    public int colorTextureId() {
-        if (this.target == null) {
-            return -1;
-        }
-
-        return this.target.getColorTextureId();
+    public TextureTarget render(float partialTick) {
+        renderNow(partialTick);
+        return this.target;
     }
 
-    @Override
-    public void renderNow(float partialTick) {
+    private void renderNow(float partialTick) {
         if (this.closed) {
             return;
         }
