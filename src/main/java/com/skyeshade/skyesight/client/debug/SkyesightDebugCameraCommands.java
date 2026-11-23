@@ -1,9 +1,9 @@
 package com.skyeshade.skyesight.client.debug;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.skyeshade.skyesight.api.SkyesightCameraApi;
-import com.skyeshade.skyesight.api.SkyesightCameraView;
-import com.skyeshade.skyesight.api.SkyesightViewOutput;
+import com.skyeshade.skyesight.api.client.SkyesightCameraApi;
+import com.skyeshade.skyesight.api.client.SkyesightCameraView;
+import com.skyeshade.skyesight.api.client.SkyesightViewOutput;
 import com.skyeshade.skyesight.api.SkyesightViewRenderOptions;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;

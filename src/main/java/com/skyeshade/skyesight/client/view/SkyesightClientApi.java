@@ -1,7 +1,7 @@
 package com.skyeshade.skyesight.client.view;
 
-import com.skyeshade.skyesight.api.SkyesightApi;
-import com.skyeshade.skyesight.api.SkyesightViewHandle;
+import com.skyeshade.skyesight.api.client.SkyesightApi;
+import com.skyeshade.skyesight.api.client.SkyesightViewHandle;
 import com.skyeshade.skyesight.api.SkyesightViewSpec;
 import net.minecraft.resources.ResourceLocation;
 
@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class SkyesightClientApi implements SkyesightApi {
+    public static final SkyesightClientApi INSTANCE = new SkyesightClientApi();
     private final Map<ResourceLocation, SkyesightView> views = new HashMap<>();
 
     @Override

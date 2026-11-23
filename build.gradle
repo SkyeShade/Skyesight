@@ -245,10 +245,15 @@ idea {
 dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.0'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.0'
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.3.0'
 }
 tasks.named('test', Test) {
     useJUnitPlatform()
     workingDir = layout.buildDirectory.dir('test-runtime').get().asFile
+    // ArchitectureTest's frozen violations are committed next to the tests, not under the working directory.
+    systemProperty 'archunit.freeze.store.default.path', file('src/test/resources/archunit_store').absolutePath
+    // gradlew test -PrefreezeArchRules=true records the current violations as the new baseline.
+    systemProperty 'archunit.freeze.refreeze', providers.gradleProperty('refreezeArchRules').getOrElse('false')
     doFirst { workingDir.mkdirs() }
 }
 sourceSets.test.compileClasspath += sourceSets.main.compileClasspath

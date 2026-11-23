@@ -1,6 +1,6 @@
 package com.skyeshade.skyesight.client.world;
 
-import com.skyeshade.skyesight.network.SkyesightClientEnvironmentHandler;
+import com.skyeshade.skyesight.client.network.SkyesightClientEnvironmentHandler;
 import com.skyeshade.skyesight.remote.SkyesightRemoteViewRegistry;
 import com.skyeshade.skyesight.server.portal.PortalPathProximity;
 import com.skyeshade.skyesight.Skyesight;

@@ -1,6 +1,8 @@
 package com.skyeshade.skyesight.client;
 
+import com.skyeshade.skyesight.PortalFirstUseTimeline;
 import com.skyeshade.skyesight.Skyesight;
+import com.skyeshade.skyesight.client.network.SkyesightClientPayloads;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -17,6 +19,11 @@ public class SkyesightClient {
     public SkyesightClient(ModContainer container) {
 
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        SkyesightClientPayloads.install();
+        PortalFirstUseTimeline.setTickSource(() -> {
+            var level = Minecraft.getInstance().level;
+            return level == null ? -1L : level.getGameTime();
+        });
     }
 
     @SubscribeEvent

@@ -1,4 +1,6 @@
-package com.skyeshade.skyesight.api;
+package com.skyeshade.skyesight.api.client;
+
+import com.skyeshade.skyesight.api.*;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.world.entity.Entity;

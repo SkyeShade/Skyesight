@@ -13,7 +13,7 @@ import com.skyeshade.skyesight.client.world.SecondaryParticleViews;
 import com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester;
 import com.skyeshade.skyesight.client.world.SkyesightPortalEntityPool;
 import com.skyeshade.skyesight.client.world.SkyesightVisualWorldManager;
-import com.skyeshade.skyesight.network.SkyesightClientChunkHandler;
+import com.skyeshade.skyesight.client.network.SkyesightClientChunkHandler;
 import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.SkyesightDebugConfig;
 import net.minecraft.client.Minecraft;

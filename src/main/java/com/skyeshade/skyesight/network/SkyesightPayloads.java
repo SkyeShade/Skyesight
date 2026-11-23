@@ -1,9 +1,5 @@
 package com.skyeshade.skyesight.network;
 
-import com.skyeshade.skyesight.client.portal.PortalPairClient;
-import com.skyeshade.skyesight.client.portal.PortalRegionClient;
-import com.skyeshade.skyesight.client.portal.SecondaryBlockCracks;
-import com.skyeshade.skyesight.client.world.SkyesightClientDimensionMetadata;
 import com.skyeshade.skyesight.server.portal.PortalProxyArmorStandDebugManager;
 import com.skyeshade.skyesight.server.SkyesightParticleWatches;
 import com.skyeshade.skyesight.server.SkyesightRemoteViewLifecycleHandler;
@@ -25,19 +21,12 @@ public final class SkyesightPayloads {
         PayloadRegistrar registrar = event.registrar(Skyesight.MODID)
                 .versioned("18-lite");
 
-        registrar.playToClient(SkyesightPortalRegionPayload.TYPE, SkyesightPortalRegionPayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(() ->
-                        PortalRegionClient.receive(payload)));
+        registrar.playToClient(SkyesightPortalRegionPayload.TYPE, SkyesightPortalRegionPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightPortalRegionPayload.TYPE));
 
-        registrar.playToClient(SkyesightLevelEventPayload.TYPE, SkyesightLevelEventPayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(() -> SkyesightClientLevelEventHandler.handle(payload)));
-        registrar.playToClient(SkyesightPortalMiningPayload.TYPE, SkyesightPortalMiningPayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(() ->
-                        SecondaryBlockCracks.receive(payload)));
+        registrar.playToClient(SkyesightLevelEventPayload.TYPE, SkyesightLevelEventPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightLevelEventPayload.TYPE));
+        registrar.playToClient(SkyesightPortalMiningPayload.TYPE, SkyesightPortalMiningPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightPortalMiningPayload.TYPE));
 
-        registrar.playToClient(SkyesightPortalPairPayload.TYPE, SkyesightPortalPairPayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(() ->
-                        PortalPairClient.receive(payload)));
+        registrar.playToClient(SkyesightPortalPairPayload.TYPE, SkyesightPortalPairPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightPortalPairPayload.TYPE));
 
         registrar.playToServer(SkyesightParticleWatchPayload.TYPE, SkyesightParticleWatchPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
@@ -67,66 +56,14 @@ public final class SkyesightPayloads {
                 )
         );
 
-        registrar.playToClient(
-                SkyesightChunkDataPayload.TYPE,
-                SkyesightChunkDataPayload.STREAM_CODEC,
-                SkyesightClientboundPayloads::handleChunkData
-        );
-        registrar.playToClient(
-                SkyesightBlockUpdatesPayload.TYPE,
-                SkyesightBlockUpdatesPayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(
-                        () -> SkyesightClientBlockUpdateHandler.handle(payload)
-                )
-        );
-        registrar.playToClient(
-                SkyesightLightDataPayload.TYPE,
-                SkyesightLightDataPayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(
-                        () -> SkyesightClientLightDataHandler.handle(payload)
-                )
-        );
-        registrar.playToClient(
-                SkyesightEntitySnapshotPayload.TYPE,
-                SkyesightEntitySnapshotPayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(
-                        () -> SkyesightClientEntityHandler.handle(payload)
-                )
-        );
-        registrar.playToClient(
-                SkyesightVisualEntityVanillaPacketPayload.TYPE,
-                SkyesightVisualEntityVanillaPacketPayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(
-                        () -> SkyesightPortalEntityPacketApplier.handle(payload)
-                )
-        );
-        registrar.playToClient(
-                SkyesightBlockEventPayload.TYPE,
-                SkyesightBlockEventPayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(
-                        () -> SkyesightClientBlockEventHandler.handle(payload)
-                )
-        );
-        registrar.playToClient(
-                SkyesightParticlePayload.TYPE,
-                SkyesightParticlePayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(
-                        () -> SkyesightClientParticleHandler.handle(payload)
-                )
-        );
-        registrar.playToClient(
-                SkyesightDimensionMetadataPayload.TYPE,
-                SkyesightDimensionMetadataPayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(
-                        () -> SkyesightClientDimensionMetadata.accept(payload)
-                )
-        );
-        registrar.playToClient(
-                SkyesightEnvironmentPayload.TYPE,
-                SkyesightEnvironmentPayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(
-                        () -> SkyesightClientEnvironmentHandler.handle(payload)
-                )
-        );
+        registrar.playToClient(SkyesightChunkDataPayload.TYPE, SkyesightChunkDataPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightChunkDataPayload.TYPE));
+        registrar.playToClient(SkyesightBlockUpdatesPayload.TYPE, SkyesightBlockUpdatesPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightBlockUpdatesPayload.TYPE));
+        registrar.playToClient(SkyesightLightDataPayload.TYPE, SkyesightLightDataPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightLightDataPayload.TYPE));
+        registrar.playToClient(SkyesightEntitySnapshotPayload.TYPE, SkyesightEntitySnapshotPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightEntitySnapshotPayload.TYPE));
+        registrar.playToClient(SkyesightVisualEntityVanillaPacketPayload.TYPE, SkyesightVisualEntityVanillaPacketPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightVisualEntityVanillaPacketPayload.TYPE));
+        registrar.playToClient(SkyesightBlockEventPayload.TYPE, SkyesightBlockEventPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightBlockEventPayload.TYPE));
+        registrar.playToClient(SkyesightParticlePayload.TYPE, SkyesightParticlePayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightParticlePayload.TYPE));
+        registrar.playToClient(SkyesightDimensionMetadataPayload.TYPE, SkyesightDimensionMetadataPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightDimensionMetadataPayload.TYPE));
+        registrar.playToClient(SkyesightEnvironmentPayload.TYPE, SkyesightEnvironmentPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightEnvironmentPayload.TYPE));
     }
 }
