@@ -1,11 +1,11 @@
 package com.skyeshade.skyesight.client.portal;
 
-import com.skyeshade.skyesight.portal.*;
+import com.skyeshade.skyesight.api.internal.PortalTraversalMath;
 import com.skyeshade.skyesight.api.internal.*;
 import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.api.*;
 import com.skyeshade.skyesight.network.SkyesightPortalRegionPayload;
-import com.skyeshade.skyesight.portal.PortalRegionWindow;
+import com.skyeshade.skyesight.client.portal.PortalRegionWindow;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -26,7 +26,7 @@ public final class PortalRegionClient {
     }
     public static float renderWidth(PortalEndpoint endpoint) { var w=renderWindow(endpoint);return w==null?endpoint.width():w.visibleSize(); }
     public static float renderHeight(PortalEndpoint endpoint) { var w=renderWindow(endpoint);return w==null?endpoint.height():w.visibleSize(); }
-    public static boolean exactSeam(PortalEndpoint endpoint) { return renderWindow(endpoint)!=null && Math.abs(com.skyeshade.skyesight.portal.PortalTraversalMath.normal(endpoint).y)>1-1e-6; }
+    public static boolean exactSeam(PortalEndpoint endpoint) { return renderWindow(endpoint)!=null && Math.abs(com.skyeshade.skyesight.api.internal.PortalTraversalMath.normal(endpoint).y)>1-1e-6; }
     private static PortalRegionWindow renderWindow(PortalEndpoint endpoint) {
         for(var e:WINDOWS.entrySet()) if(endpoint.id().equals(e.getKey().toString()) || endpoint.id().equals(e.getKey()+"/target"))return e.getValue();
         return null;

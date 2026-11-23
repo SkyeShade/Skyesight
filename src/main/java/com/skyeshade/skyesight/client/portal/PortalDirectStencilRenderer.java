@@ -19,7 +19,7 @@ import com.skyeshade.skyesight.client.render.SkyesightSecondaryRenderContext;
 import com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester;
 import com.skyeshade.skyesight.client.world.SkyesightVisualWorld;
 import com.skyeshade.skyesight.client.world.SkyesightVisualWorldManager;
-import com.skyeshade.skyesight.portal.PortalTraversalMath;
+import com.skyeshade.skyesight.api.internal.PortalTraversalMath;
 import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.SkyesightClientConfig;
 import net.minecraft.client.Camera;

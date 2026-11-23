@@ -1,6 +1,6 @@
 package com.skyeshade.skyesight.client.render;
 
-import com.skyeshade.skyesight.portal.*;
+import com.skyeshade.skyesight.api.internal.PortalTraversalMath;
 import com.skyeshade.skyesight.api.internal.*;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
@@ -10,7 +10,7 @@ import com.skyeshade.skyesight.client.portal.PortalPairClient;
 import com.skyeshade.skyesight.client.portal.PortalRegionClient;
 import com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester;
 import com.skyeshade.skyesight.client.world.SkyesightVisualWorldManager;
-import com.skyeshade.skyesight.portal.PortalTraversalMath;
+import com.skyeshade.skyesight.api.internal.PortalTraversalMath;
 import com.skyeshade.skyesight.SkyesightClientConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;

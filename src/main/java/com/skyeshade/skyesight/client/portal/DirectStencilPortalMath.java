@@ -1,7 +1,7 @@
 package com.skyeshade.skyesight.client.portal;
 
 import com.skyeshade.skyesight.api.SkyesightClipPlane;
-import com.skyeshade.skyesight.portal.PortalTraversalMath;
+import com.skyeshade.skyesight.api.internal.PortalTraversalMath;
 import net.minecraft.client.Camera;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;

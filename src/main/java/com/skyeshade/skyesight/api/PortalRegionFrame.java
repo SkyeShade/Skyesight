@@ -1,6 +1,6 @@
 package com.skyeshade.skyesight.api;
 
-import com.skyeshade.skyesight.portal.PortalTraversalMath;
+import com.skyeshade.skyesight.api.internal.PortalTraversalMath;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;

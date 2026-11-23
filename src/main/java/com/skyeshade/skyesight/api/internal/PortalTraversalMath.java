@@ -1,4 +1,4 @@
-package com.skyeshade.skyesight.portal;
+package com.skyeshade.skyesight.api.internal;
 
 import com.skyeshade.skyesight.api.PortalEndpoint;
 import net.minecraft.world.phys.Vec3;

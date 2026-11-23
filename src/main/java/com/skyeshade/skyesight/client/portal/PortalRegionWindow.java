@@ -1,5 +1,6 @@
-package com.skyeshade.skyesight.portal;
+package com.skyeshade.skyesight.client.portal;
 
+import com.skyeshade.skyesight.api.internal.PortalTraversalMath;
 import com.skyeshade.skyesight.api.*;
 import net.minecraft.world.phys.Vec3;
 import java.util.*;

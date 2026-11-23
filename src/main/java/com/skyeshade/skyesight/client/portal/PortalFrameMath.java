@@ -69,8 +69,8 @@ public final class PortalFrameMath {
                 worldPosition.z()
         );
         if(entrancePortal.exactSeam()) virtualCameraPosition=exitPortal.position().add(
-                com.skyeshade.skyesight.portal.PortalTraversalMath.rotate(sourcePosition.subtract(entrancePortal.position()),
-                        com.skyeshade.skyesight.portal.PortalTraversalMath.rotation(entrancePortal.rotation(),exitPortal.rotation())));
+                com.skyeshade.skyesight.api.internal.PortalTraversalMath.rotate(sourcePosition.subtract(entrancePortal.position()),
+                        com.skyeshade.skyesight.api.internal.PortalTraversalMath.rotation(entrancePortal.rotation(),exitPortal.rotation())));
 
         Vec3 exitNormal = normal(exitPortal);
 
@@ -164,7 +164,7 @@ public final class PortalFrameMath {
     }
 
     public static Vec3 normal(PortalFrame portal) {
-        if(portal.exactSeam())return com.skyeshade.skyesight.portal.PortalTraversalMath.rotate(new Vec3(0,0,1),portal.rotation());
+        if(portal.exactSeam())return com.skyeshade.skyesight.api.internal.PortalTraversalMath.rotate(new Vec3(0,0,1),portal.rotation());
         Vector3f normal = new Vector3f(0.0F, 0.0F, 1.0F);
         normal.rotate(portal.rotation()).normalize();
 
@@ -172,7 +172,7 @@ public final class PortalFrameMath {
     }
 
     public static Vec3 right(PortalFrame portal) {
-        if(portal.exactSeam())return com.skyeshade.skyesight.portal.PortalTraversalMath.rotate(new Vec3(1,0,0),portal.rotation());
+        if(portal.exactSeam())return com.skyeshade.skyesight.api.internal.PortalTraversalMath.rotate(new Vec3(1,0,0),portal.rotation());
         Vector3f right = new Vector3f(1.0F, 0.0F, 0.0F);
         right.rotate(portal.rotation()).normalize();
 
@@ -180,7 +180,7 @@ public final class PortalFrameMath {
     }
 
     public static Vec3 up(PortalFrame portal) {
-        if(portal.exactSeam())return com.skyeshade.skyesight.portal.PortalTraversalMath.rotate(new Vec3(0,1,0),portal.rotation());
+        if(portal.exactSeam())return com.skyeshade.skyesight.api.internal.PortalTraversalMath.rotate(new Vec3(0,1,0),portal.rotation());
         Vector3f up = new Vector3f(0.0F, 1.0F, 0.0F);
         up.rotate(portal.rotation()).normalize();
 

@@ -4,7 +4,7 @@ import com.skyeshade.skyesight.api.PortalEndpoint;
 import com.skyeshade.skyesight.client.render.slice.EntityClipBuffer;
 import com.skyeshade.skyesight.api.PortalAperture;
 import com.skyeshade.skyesight.api.PortalSidedness;
-import com.skyeshade.skyesight.portal.PortalTraversalMath;
+import com.skyeshade.skyesight.api.internal.PortalTraversalMath;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;

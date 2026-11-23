@@ -92,7 +92,7 @@ public final class SkyesightPortalRegistry {
         if (!old.source().dimension().equals(source.dimension()) || !old.target().dimension().equals(target.dimension()))
             throw new IllegalArgumentException("Region dimension change requires replacement");
         if (!old.source().rotation().equals(source.rotation()) || !old.target().rotation().equals(target.rotation())
-                || com.skyeshade.skyesight.portal.PortalTraversalMath.position(old.source(),old.target(),source.center())
+                || com.skyeshade.skyesight.api.internal.PortalTraversalMath.position(old.source(),old.target(),source.center())
                 .distanceToSqr(target.center()) > 1e-6)
             throw new IllegalArgumentException("Moving a region window must preserve its mapping");
         PORTALS.put(id, new RegisteredPortalView(id,source,target,old.renderSettings().withStencilMask(mask),

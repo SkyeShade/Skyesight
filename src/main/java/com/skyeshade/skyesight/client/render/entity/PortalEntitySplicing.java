@@ -5,7 +5,7 @@ import com.skyeshade.skyesight.client.render.slice.EntityClipContext;
 import com.skyeshade.skyesight.api.*;
 import com.skyeshade.skyesight.client.world.SkyesightVisualWorldManager;
 import com.skyeshade.skyesight.mixin.client.EntityRenderDispatcherAccessor;
-import com.skyeshade.skyesight.portal.PortalTraversalMath;
+import com.skyeshade.skyesight.api.internal.PortalTraversalMath;
 import com.skyeshade.skyesight.Skyesight;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;

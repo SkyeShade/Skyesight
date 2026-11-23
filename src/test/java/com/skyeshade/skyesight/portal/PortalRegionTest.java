@@ -1,5 +1,7 @@
 package com.skyeshade.skyesight.portal;
 
+import com.skyeshade.skyesight.api.internal.PortalTraversalMath;
+import com.skyeshade.skyesight.client.portal.PortalRegionWindow;
 import com.skyeshade.skyesight.api.internal.SkyesightPortalRegistry;
 import com.skyeshade.skyesight.api.*;
 import net.minecraft.resources.ResourceLocation;

@@ -1,7 +1,7 @@
 package com.skyeshade.skyesight.client.render;
 
 import com.skyeshade.skyesight.api.*;
-import com.skyeshade.skyesight.portal.PortalTraversalMath;
+import com.skyeshade.skyesight.api.internal.PortalTraversalMath;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
