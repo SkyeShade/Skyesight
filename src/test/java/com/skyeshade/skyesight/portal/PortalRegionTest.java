@@ -98,13 +98,22 @@ class PortalRegionTest {
     @Test void regionDefinitionAndRemovalRoundTripOnWire() {
         for(var p:List.of(new com.skyeshade.skyesight.network.SkyesightPortalRegionPayload(region(2000).id(),7,region(2000)),
                 new com.skyeshade.skyesight.network.SkyesightPortalRegionPayload(region(2000).id(),8,null),
-                new com.skyeshade.skyesight.network.SkyesightPortalRegionPayload(region(2000).id(),9,region(2000).withEntitySplicing(true)))) {
+                new com.skyeshade.skyesight.network.SkyesightPortalRegionPayload(region(2000).id(),9,region(2000).withEntitySplicing(true)),
+                new com.skyeshade.skyesight.network.SkyesightPortalRegionPayload(region(2000).id(),10,region(2000).withInteraction(com.skyeshade.skyesight.api.PortalInteraction.ENTITIES)),
+                new com.skyeshade.skyesight.network.SkyesightPortalRegionPayload(region(2000).id(),11,region(2000).withEntitySplicing(true).withInteraction(com.skyeshade.skyesight.api.PortalInteraction.FULL)))) {
             var buffer=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),net.minecraft.core.RegistryAccess.EMPTY);
             try {
                 var codec=com.skyeshade.skyesight.network.SkyesightPortalRegionPayload.STREAM_CODEC;
                 codec.encode(buffer,p); assertEquals(p,codec.decode(buffer)); assertEquals(0,buffer.readableBytes());
             } finally { buffer.release(); }
         }
+    }
+    @Test void regionInteractionDefaultsOffAndSurvivesCopies() {
+        var d=region(2000);
+        assertEquals(com.skyeshade.skyesight.api.PortalInteraction.NONE,d.interaction());
+        var full=d.withInteraction(com.skyeshade.skyesight.api.PortalInteraction.FULL);
+        assertEquals(com.skyeshade.skyesight.api.PortalInteraction.FULL,full.withEntitySplicing(true).interaction());
+        assertEquals(com.skyeshade.skyesight.api.PortalInteraction.FULL,full.reversed().interaction());
     }
     @Test void visibleMaskMovesContinuouslyWhileWarmCenterHasHysteresis() {
         var d=region(2000);var start=PortalRegionWindow.at(d,new Vec3(0,4,0));

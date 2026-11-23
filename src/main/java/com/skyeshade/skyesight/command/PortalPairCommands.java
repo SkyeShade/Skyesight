@@ -20,7 +20,8 @@ import java.util.UUID;
 
 /**
  * Operator-only fixture for one server pair per player: {@code a} and {@code b} drop a 2x3 endpoint where the
- * player stands, facing them, and {@code splicing} switches entity splicing on that pair.
+ * player stands, facing them, {@code splicing} switches entity splicing on that pair, and {@code interaction} sets
+ * what can be done through it.
  */
 @EventBusSubscriber(modid = Skyesight.MODID)
 public final class PortalPairCommands {
@@ -34,6 +35,10 @@ public final class PortalPairCommands {
                 .then(Commands.literal("splicing")
                         .then(Commands.argument("enabled", BoolArgumentType.bool())
                                 .executes(c -> splicing(c.getSource(), BoolArgumentType.getBool(c, "enabled")))))
+                .then(Commands.literal("interaction")
+                        .then(Commands.literal("none").executes(c -> interaction(c.getSource(), PortalInteraction.NONE)))
+                        .then(Commands.literal("entities").executes(c -> interaction(c.getSource(), PortalInteraction.ENTITIES)))
+                        .then(Commands.literal("full").executes(c -> interaction(c.getSource(), PortalInteraction.FULL))))
                 .then(Commands.literal("remove").executes(c -> {
                     var player = c.getSource().getPlayerOrException();
                     PENDING_A.remove(player.getUUID());
@@ -70,10 +75,12 @@ public final class PortalPairCommands {
         var definition = PortalDefinition.builder(player.getUUID())
                 .endpointA(a != null ? a : existing.endpointA()).endpointB(b)
                 .sides(PortalSidedness.BOTH)
-                .entitySplicing(existing != null && existing.settings().entitySplicing()).build();
+                .entitySplicing(existing != null && existing.settings().entitySplicing())
+                .interaction(existing == null ? PortalInteraction.NONE : existing.settings().interaction()).build();
         SkyesightPortalApi.register(player.server, definition);
         source.sendSuccess(() -> Component.literal("Pair created; splicing "
-                + (definition.settings().entitySplicing() ? "on" : "off") + "."), false);
+                + (definition.settings().entitySplicing() ? "on" : "off") + ", interaction "
+                + definition.settings().interaction().name().toLowerCase(java.util.Locale.ROOT) + "."), false);
         return 1;
     }
 
@@ -86,6 +93,18 @@ public final class PortalPairCommands {
         }
         SkyesightPortalApi.register(player.server, existing.toBuilder().entitySplicing(enabled).build());
         source.sendSuccess(() -> Component.literal("Entity splicing " + (enabled ? "on" : "off") + "."), false);
+        return 1;
+    }
+
+    private static int interaction(CommandSourceStack source, PortalInteraction interaction) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = source.getPlayerOrException();
+        var existing = PortalPairManager.definition(player.getUUID());
+        if (existing == null) {
+            source.sendFailure(Component.literal("You have no pair; use /skyesightpair a and b first."));
+            return 0;
+        }
+        SkyesightPortalApi.register(player.server, existing.toBuilder().interaction(interaction).build());
+        source.sendSuccess(() -> Component.literal("Interaction " + interaction.name().toLowerCase(java.util.Locale.ROOT) + "."), false);
         return 1;
     }
 

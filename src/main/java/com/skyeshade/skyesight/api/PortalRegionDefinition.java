@@ -18,14 +18,22 @@ import java.util.Objects;
  * within {@code entityRadiusChunks}, and {@code simulationRadiusChunks} of the far side kept ticking on the server
  * while someone looks through (0 for none). Each radius must fit inside the one before it.
  * {@code activationDistance} is how close, in blocks, a viewer has to be to the plane before the region streams.
- * {@code entitySplicing} works as on pairs.
+ * {@code entitySplicing} and {@code interaction} work as on pairs.
  */
 public record PortalRegionDefinition(ResourceLocation id, PortalRegionFrame source, PortalRegionFrame destination,
         PortalRegionShape shape, PortalSidedness sidedness, boolean bidirectional,
         double activationDistance, int renderRadiusChunks, int entityRadiusChunks, int simulationRadiusChunks,
-        PortalRegionWindowSettings windowSettings, boolean entitySplicing) {
+        PortalRegionWindowSettings windowSettings, boolean entitySplicing, PortalInteraction interaction) {
     /** Largest terrain radius, in chunks. */
     public static final int MAX_RENDER_RADIUS = 128;
+    /** Without interaction. */
+    public PortalRegionDefinition(ResourceLocation id, PortalRegionFrame source, PortalRegionFrame destination,
+            PortalRegionShape shape, PortalSidedness sidedness, boolean bidirectional,
+            double activationDistance, int renderRadiusChunks, int entityRadiusChunks, int simulationRadiusChunks,
+            PortalRegionWindowSettings windowSettings, boolean entitySplicing) {
+        this(id,source,destination,shape,sidedness,bidirectional,activationDistance,renderRadiusChunks,entityRadiusChunks,
+                simulationRadiusChunks,windowSettings,entitySplicing,PortalInteraction.NONE);
+    }
     /** Without entity splicing. */
     public PortalRegionDefinition(ResourceLocation id, PortalRegionFrame source, PortalRegionFrame destination,
             PortalRegionShape shape, PortalSidedness sidedness, boolean bidirectional,
@@ -50,7 +58,7 @@ public record PortalRegionDefinition(ResourceLocation id, PortalRegionFrame sour
     public PortalRegionDefinition {
         Objects.requireNonNull(id); Objects.requireNonNull(source); Objects.requireNonNull(destination);
         Objects.requireNonNull(shape); Objects.requireNonNull(sidedness);
-        Objects.requireNonNull(windowSettings);
+        Objects.requireNonNull(windowSettings); Objects.requireNonNull(interaction);
         if (!Double.isFinite(activationDistance) || activationDistance <= 0
                 || renderRadiusChunks < 1 || renderRadiusChunks > MAX_RENDER_RADIUS || entityRadiusChunks < 0
                 || entityRadiusChunks > renderRadiusChunks || simulationRadiusChunks < 0
@@ -74,22 +82,27 @@ public record PortalRegionDefinition(ResourceLocation id, PortalRegionFrame sour
         var reversedShape = new PortalRegionShape(shape.strips().stream()
                 .map(s -> new PortalRegionShape.Strip(-s.maxU(),s.minV(),-s.minU(),s.maxV())).toList());
         return new PortalRegionDefinition(id,destination,source,reversedShape,sidedness,bidirectional,
-                activationDistance,renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,windowSettings,entitySplicing);
+                activationDistance,renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,windowSettings,entitySplicing,interaction);
     }
     /** A copy with different window settings. */
     public PortalRegionDefinition withWindowSettings(PortalRegionWindowSettings value) {
         return new PortalRegionDefinition(id,source,destination,shape,sidedness,bidirectional,activationDistance,
-                renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,value,entitySplicing);
+                renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,value,entitySplicing,interaction);
     }
     /** A copy with entity splicing switched on or off. */
     public PortalRegionDefinition withEntitySplicing(boolean value) {
         return new PortalRegionDefinition(id,source,destination,shape,sidedness,bidirectional,activationDistance,
-                renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,windowSettings,value);
+                renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,windowSettings,value,interaction);
     }
     /** Whether the point projects onto an open part of the source plane. */
     public boolean containsWorld(Vec3 point) { var p=source.local(point);return shape.contains(p.x,p.y); }
     private static int projectedRadius(PortalRegionFrame frame,PortalRegionWindowSettings settings) {
         var u=frame.tangentU();var v=frame.tangentV();double half=settings.visibleSize()*.5+settings.warmMargin();
         return (int)Math.ceil(half*Math.max(Math.abs(u.x)+Math.abs(v.x),Math.abs(u.z)+Math.abs(v.z))/16)+1;
+    }
+    /** A copy with a different interaction level. */
+    public PortalRegionDefinition withInteraction(PortalInteraction value) {
+        return new PortalRegionDefinition(id,source,destination,shape,sidedness,bidirectional,activationDistance,
+                renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,windowSettings,entitySplicing,value);
     }
 }

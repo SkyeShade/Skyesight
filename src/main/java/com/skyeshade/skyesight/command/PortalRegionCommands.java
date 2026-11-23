@@ -24,6 +24,10 @@ public final class PortalRegionCommands {
                         com.skyeshade.skyesight.server.SkyesightServerChunkLoader.status()),false);return 1;}));
         e.getDispatcher().register(Commands.literal("skyesightregion").requires(s->s.hasPermission(2))
                 .then(Commands.literal("remove").executes(c->{SkyesightPortalRegionApi.remove(c.getSource().getServer(),ID);return 1;}))
+                .then(Commands.literal("interaction")
+                        .then(Commands.literal("none").executes(c->regionInteraction(c.getSource(),PortalInteraction.NONE)))
+                        .then(Commands.literal("entities").executes(c->regionInteraction(c.getSource(),PortalInteraction.ENTITIES)))
+                        .then(Commands.literal("full").executes(c->regionInteraction(c.getSource(),PortalInteraction.FULL))))
                 .then(Commands.literal("splicing")
                         .then(Commands.argument("enabled",com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c->{
                             var server=c.getSource().getServer();
@@ -43,7 +47,7 @@ public final class PortalRegionCommands {
                                             var windows=new PortalRegionWindowSettings(IntegerArgumentType.getInteger(c,"visibleSize"),margin,Math.min(16,margin-16),8);
                                             SkyesightPortalRegionApi.update(server,new PortalRegionDefinition(d.id(),d.source(),d.destination(),d.shape(),d.sidedness(),
                                                     d.bidirectional(),d.activationDistance(),Math.max(d.renderRadiusChunks(),windows.minimumChunkRadius()),d.entityRadiusChunks(),
-                                                    d.simulationRadiusChunks(),windows,d.entitySplicing()));
+                                                    d.simulationRadiusChunks(),windows,d.entitySplicing(),d.interaction()));
                                             c.getSource().sendSuccess(()->Component.literal("Region window="+windows),false);return 1;
                                         }))))
                 .then(Commands.literal("horizontal")
@@ -64,5 +68,12 @@ public final class PortalRegionCommands {
                                             source.sendSuccess(()->Component.literal("Horizontal region: "+length+" x 48, source Y="+origin.y
                                                     +", visible aperture 128 x 128."),false); return 1;
                                         }))))));
+    }
+    private static int regionInteraction(net.minecraft.commands.CommandSourceStack source,PortalInteraction interaction) {
+        var d=SkyesightPortalRegionApi.get(source.getServer(),ID);
+        if(d==null){source.sendFailure(Component.literal("Create a debug region first"));return 0;}
+        SkyesightPortalRegionApi.update(source.getServer(),d.withInteraction(interaction));
+        source.sendSuccess(()->Component.literal("Region interaction "+interaction.name().toLowerCase(java.util.Locale.ROOT)),false);
+        return 1;
     }
 }

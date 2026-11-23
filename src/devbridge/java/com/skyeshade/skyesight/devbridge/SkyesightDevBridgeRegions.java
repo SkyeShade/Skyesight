@@ -66,7 +66,8 @@ final class SkyesightDevBridgeRegions {
         var b = endpoint(params, "b", server);
         com.skyeshade.skyesight.server.portal.PortalPairManager.registerPair(server, owner, a, b,
                 com.skyeshade.skyesight.api.PortalPairSettings.defaults()
-                        .withEntitySplicing(params.has("entitySplicing") && params.get("entitySplicing").getAsBoolean()));
+                        .withEntitySplicing(params.has("entitySplicing") && params.get("entitySplicing").getAsBoolean())
+                        .withInteraction(interaction(params)));
         var out = new JsonObject();
         out.addProperty("pair", owner.toString());
         out.addProperty("aDimension", a.dimension().location().toString());
@@ -176,7 +177,7 @@ final class SkyesightDevBridgeRegions {
         try {
             definition = new PortalRegionDefinition(id, source, destination, shape, sidedness, bidirectional,
                     number(params, "activationDistance", 64), renderRadius, entityRadius, simulationRadius, window,
-                    params.has("entitySplicing") && params.get("entitySplicing").getAsBoolean());
+                    params.has("entitySplicing") && params.get("entitySplicing").getAsBoolean(), interaction(params));
         } catch (IllegalArgumentException e) {
             throw new ActionException("bad_request", e.getMessage());
         }
@@ -196,6 +197,7 @@ final class SkyesightDevBridgeRegions {
         out.addProperty("halfV", halfV);
         out.addProperty("sidedness", sidedness.name());
         out.addProperty("entitySplicing", definition.entitySplicing());
+        out.addProperty("interaction", definition.interaction().name());
         out.addProperty("bidirectional", bidirectional);
         out.addProperty("visibleSize", visibleSize);
         out.addProperty("warmMargin", warmMargin);
@@ -226,5 +228,11 @@ final class SkyesightDevBridgeRegions {
     private static double required(JsonObject params, String key) {
         if (!params.has(key)) throw new ActionException("bad_request", "missing required parameter '" + key + "'");
         return params.get(key).getAsDouble();
+    }
+
+    private static com.skyeshade.skyesight.api.PortalInteraction interaction(JsonObject params) {
+        return params.has("interaction")
+                ? com.skyeshade.skyesight.api.PortalInteraction.valueOf(params.get("interaction").getAsString().toUpperCase(java.util.Locale.ROOT))
+                : com.skyeshade.skyesight.api.PortalInteraction.NONE;
     }
 }

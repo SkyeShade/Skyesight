@@ -43,6 +43,8 @@ public record PortalDefinition(UUID id, PortalEndpoint endpointA, PortalEndpoint
         public Builder directionality(PortalDirectionality direction) { settings = settings.withDirectionality(direction); return this; }
         /** Draw entities poking through one endpoint coming out of the other. Render-only, off by default. */
         public Builder entitySplicing(boolean enabled) { settings = settings.withEntitySplicing(enabled); return this; }
+        /** What players can do through the windows. {@link PortalInteraction#NONE} by default. */
+        public Builder interaction(PortalInteraction interaction) { settings = settings.withInteraction(interaction); return this; }
         /** The same aperture on both endpoints. */
         public Builder aperture(PortalAperture aperture) { return apertures(aperture, aperture); }
         /** An aperture per endpoint. */

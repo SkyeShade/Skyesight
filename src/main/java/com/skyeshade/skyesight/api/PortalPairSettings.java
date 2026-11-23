@@ -9,13 +9,24 @@ import java.util.Objects;
  * {@code renderBackface} is derived from the sidedness and kept for older callers. {@code sourceTag} is a free-form
  * label (at most 256 characters) for your own bookkeeping. {@code entitySplicing} draws the part of an entity
  * that pokes through one endpoint coming out of the other; it's render-only and off by default.
+ * {@code interaction} says what players can do through the windows; {@link PortalInteraction#NONE} by default.
  */
 public record PortalPairSettings(PortalAperture apertureA, PortalAperture apertureB,
                                  PortalRenderSettings renderA, PortalRenderSettings renderB,
                                  boolean renderBackface, String sourceTag,
                                  PortalSidedness sidednessA, PortalSidedness sidednessB,
-                                 PortalDirectionality directionality, boolean entitySplicing) {
-    /** Everything except entity splicing, which stays off. */
+                                 PortalDirectionality directionality, boolean entitySplicing,
+                                 PortalInteraction interaction) {
+    /** Everything except interaction, which stays {@link PortalInteraction#NONE}. */
+    public PortalPairSettings(PortalAperture apertureA, PortalAperture apertureB,
+                              PortalRenderSettings renderA, PortalRenderSettings renderB,
+                              boolean renderBackface, String sourceTag,
+                              PortalSidedness sidednessA, PortalSidedness sidednessB,
+                              PortalDirectionality directionality, boolean entitySplicing) {
+        this(apertureA, apertureB, renderA, renderB, renderBackface, sourceTag, sidednessA, sidednessB, directionality,
+                entitySplicing, PortalInteraction.NONE);
+    }
+    /** Everything except entity splicing and interaction, which stay off. */
     public PortalPairSettings(PortalAperture apertureA, PortalAperture apertureB,
                               PortalRenderSettings renderA, PortalRenderSettings renderB,
                               boolean renderBackface, String sourceTag,
@@ -40,6 +51,7 @@ public record PortalPairSettings(PortalAperture apertureA, PortalAperture apertu
         Objects.requireNonNull(sidednessA);
         Objects.requireNonNull(sidednessB);
         Objects.requireNonNull(directionality);
+        Objects.requireNonNull(interaction);
         // Compatibility accessor; endpoint sidedness is authoritative.
         renderBackface = sidednessA != PortalSidedness.FRONT_ONLY || sidednessB != PortalSidedness.FRONT_ONLY;
         if (sourceTag.length() > 256) throw new IllegalArgumentException("Source tag too long");
@@ -55,17 +67,17 @@ public record PortalPairSettings(PortalAperture apertureA, PortalAperture apertu
 
     /** A copy with an aperture for each endpoint. */
     public PortalPairSettings withApertures(PortalAperture a, PortalAperture b) {
-        return new PortalPairSettings(a, b, renderA, renderB, renderBackface, sourceTag, sidednessA, sidednessB, directionality, entitySplicing);
+        return new PortalPairSettings(a, b, renderA, renderB, renderBackface, sourceTag, sidednessA, sidednessB, directionality, entitySplicing, interaction);
     }
 
     /** A copy with render settings for each direction. Masks aren't allowed here. */
     public PortalPairSettings withRenderSettings(PortalRenderSettings a, PortalRenderSettings b) {
-        return new PortalPairSettings(apertureA, apertureB, a, b, renderBackface, sourceTag, sidednessA, sidednessB, directionality, entitySplicing);
+        return new PortalPairSettings(apertureA, apertureB, a, b, renderBackface, sourceTag, sidednessA, sidednessB, directionality, entitySplicing, interaction);
     }
 
     /** A copy with a different label. */
     public PortalPairSettings withSourceTag(String sourceTag) {
-        return new PortalPairSettings(apertureA, apertureB, renderA, renderB, renderBackface, sourceTag, sidednessA, sidednessB, directionality, entitySplicing);
+        return new PortalPairSettings(apertureA, apertureB, renderA, renderB, renderBackface, sourceTag, sidednessA, sidednessB, directionality, entitySplicing, interaction);
     }
 
     /** Shorthand for {@link #withSides} with BOTH (true) or FRONT_ONLY (false) on both endpoints. */
@@ -83,18 +95,24 @@ public record PortalPairSettings(PortalAperture apertureA, PortalAperture apertu
     /** A copy with sidedness for each endpoint. */
     public PortalPairSettings withSides(PortalSidedness a, PortalSidedness b) {
         return new PortalPairSettings(apertureA, apertureB, renderA, renderB,
-                a != PortalSidedness.FRONT_ONLY || b != PortalSidedness.FRONT_ONLY, sourceTag, a, b, directionality, entitySplicing);
+                a != PortalSidedness.FRONT_ONLY || b != PortalSidedness.FRONT_ONLY, sourceTag, a, b, directionality, entitySplicing, interaction);
     }
 
     /** A copy with different open directions. */
     public PortalPairSettings withDirectionality(PortalDirectionality directionality) {
         return new PortalPairSettings(apertureA, apertureB, renderA, renderB, renderBackface,
-                sourceTag, sidednessA, sidednessB, directionality, entitySplicing);
+                sourceTag, sidednessA, sidednessB, directionality, entitySplicing, interaction);
     }
 
     /** A copy with entity splicing switched on or off. */
     public PortalPairSettings withEntitySplicing(boolean entitySplicing) {
         return new PortalPairSettings(apertureA, apertureB, renderA, renderB, renderBackface,
-                sourceTag, sidednessA, sidednessB, directionality, entitySplicing);
+                sourceTag, sidednessA, sidednessB, directionality, entitySplicing, interaction);
+    }
+
+    /** A copy with a different interaction level. */
+    public PortalPairSettings withInteraction(PortalInteraction interaction) {
+        return new PortalPairSettings(apertureA, apertureB, renderA, renderB, renderBackface,
+                sourceTag, sidednessA, sidednessB, directionality, entitySplicing, interaction);
     }
 }

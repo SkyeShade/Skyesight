@@ -20,11 +20,12 @@ final class PortalPairWire {
         b.writeEnum(s.sidednessB());
         b.writeEnum(s.directionality());
         b.writeBoolean(s.entitySplicing());
+        b.writeEnum(s.interaction());
     }
 
     static PortalPairSettings read(RegistryFriendlyByteBuf b) {
         return new PortalPairSettings(shape(b), shape(b), render(b), render(b), b.readBoolean(), b.readUtf(256),
-                b.readEnum(PortalSidedness.class), b.readEnum(PortalSidedness.class), b.readEnum(PortalDirectionality.class), b.readBoolean());
+                b.readEnum(PortalSidedness.class), b.readEnum(PortalSidedness.class), b.readEnum(PortalDirectionality.class), b.readBoolean(), b.readEnum(PortalInteraction.class));
     }
 
     static void shape(RegistryFriendlyByteBuf b, PortalAperture a) {
