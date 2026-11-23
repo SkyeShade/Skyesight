@@ -1,17 +1,23 @@
 package com.skyeshade.skyesight;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.LongSupplier;
 
 public final class PortalFirstUseTimeline {
     private static final long START_NANOS = System.nanoTime();
     private static final Set<String> LOGGED_ONCE = new HashSet<>();
     private static long frame = -1L;
+    /** The client installs its level's game time; a dedicated server has no client level to read. */
+    private static LongSupplier tickSource = () -> -1L;
 
     private PortalFirstUseTimeline() {}
+
+    public static void setTickSource(LongSupplier source) {
+        tickSource = source;
+    }
 
     public static void setFrame(long frameId) {
         frame = frameId;
@@ -63,7 +69,6 @@ public final class PortalFirstUseTimeline {
     }
 
     private static long currentTick() {
-        Minecraft minecraft = Minecraft.getInstance();
-        return minecraft == null || minecraft.level == null ? -1L : minecraft.level.getGameTime();
+        return tickSource.getAsLong();
     }
 }

@@ -2,9 +2,7 @@ package com.skyeshade.skyesight;
 
 
 import com.mojang.logging.LogUtils;
-import com.skyeshade.skyesight.api.SkyesightApi;
 
-import com.skyeshade.skyesight.client.view.SkyesightClientApi;
 import com.skyeshade.skyesight.network.SkyesightPayloads;
 import com.skyeshade.skyesight.server.PortalServerViewCacheInvalidator;
 import com.skyeshade.skyesight.server.portal.PortalPlayerQueryMixinTargetAudit;
@@ -50,12 +48,6 @@ public final class Skyesight {
         }
     }
 
-    private static final SkyesightApi API = new SkyesightClientApi();
-
-
-    public static SkyesightApi api() {
-        return API;
-    }
 
     @SubscribeEvent
     public void registerCommands(RegisterCommandsEvent event) {

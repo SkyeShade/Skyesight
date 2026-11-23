@@ -1,4 +1,6 @@
-package com.skyeshade.skyesight.network;
+package com.skyeshade.skyesight.client.network;
+
+import com.skyeshade.skyesight.network.*;
 
 import com.skyeshade.skyesight.client.render.PlayerPerspectiveViews;
 import com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester;

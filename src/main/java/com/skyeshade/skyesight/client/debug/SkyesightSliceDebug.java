@@ -2,6 +2,7 @@ package com.skyeshade.skyesight.client.debug;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.skyeshade.skyesight.api.*;
+import com.skyeshade.skyesight.api.client.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.commands.Commands;

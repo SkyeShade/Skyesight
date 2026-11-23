@@ -13,15 +13,12 @@ import com.skyeshade.skyesight.api.PortalEndpoint;
 import com.skyeshade.skyesight.api.PortalRegistrationResult;
 import com.skyeshade.skyesight.api.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
-import com.skyeshade.skyesight.client.world.SkyesightMultipartEntityDebug;
-import com.skyeshade.skyesight.client.world.SkyesightVisualParticleWatch;
 import com.skyeshade.skyesight.server.PortalSimulationCoordinator;
 import com.skyeshade.skyesight.server.portal.DebugPortalStickManager;
 import com.skyeshade.skyesight.server.portal.MaskedPortalDebugStickManager;
 import com.skyeshade.skyesight.server.portal.PortalPlayerQueryMixinTargetAudit;
 import com.skyeshade.skyesight.server.portal.PortalProxyArmorStandDebugManager;
 import net.minecraft.commands.Commands;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -100,43 +97,9 @@ public final class SkyesightCommandRegistrar {
                                                     context.getSource().sendSuccess(() -> Component.literal("[Skyesight] Debug portal-entity-pool: " + status), true);
                                                     return 1;
                                                 }))
-                                        .then(Commands.literal("status")
-                                                .executes(context -> {
-                                                    String status = SkyesightNativeVisualEntityRoutingDebug.status();
-                                                    context.getSource().sendSuccess(() -> Component.literal("[Skyesight] Debug portal-entity-pool: " + status), false);
-                                                    LOGGER.info("[Skyesight] Debug portal-entity-pool: {}", status);
-                                                    return 1;
-                                                })))
-                                .then(Commands.literal("multipart-entities")
-                                        .then(Commands.literal("status")
-                                                .executes(context -> {
-                                                    String status = SkyesightMultipartEntityDebug.status();
-                                                    context.getSource().sendSuccess(() -> Component.literal("[Skyesight] Debug multipart-entities: " + status), false);
-                                                    LOGGER.info("[Skyesight] Debug multipart-entities: {}", status);
-                                                    return 1;
-                                                })))
-                                .then(Commands.literal("particle-watch-block")
-                                        .then(Commands.literal("clear")
-                                                .executes(context -> {
-                                                    String status = SkyesightVisualParticleWatch.clear();
-                                                    context.getSource().sendSuccess(() -> Component.literal("[Skyesight] Debug particle-watch-block: " + status), true);
-                                                    LOGGER.info("[Skyesight] Debug particle-watch-block: {}", status);
-                                                    return 1;
-                                                }))
-                                        .then(Commands.argument("viewId", StringArgumentType.word())
-                                                .then(Commands.argument("x", IntegerArgumentType.integer())
-                                                        .then(Commands.argument("y", IntegerArgumentType.integer())
-                                                                .then(Commands.argument("z", IntegerArgumentType.integer())
-                                                                        .executes(context -> {
-                                                                            ResourceLocation viewId = ResourceLocation.parse(StringArgumentType.getString(context, "viewId"));
-                                                                            int x = IntegerArgumentType.getInteger(context, "x");
-                                                                            int y = IntegerArgumentType.getInteger(context, "y");
-                                                                            int z = IntegerArgumentType.getInteger(context, "z");
-                                                                            String status = SkyesightVisualParticleWatch.set(viewId, new BlockPos(x, y, z));
-                                                                            context.getSource().sendSuccess(() -> Component.literal("[Skyesight] Debug particle-watch-block: " + status), true);
-                                                                            LOGGER.info("[Skyesight] Debug particle-watch-block: {}", status);
-                                                                            return 1;
-                                                                        }))))))
+                                        // The status, multipart-entities and particle-watch-block reports read client state,
+                                        // so they are client commands: /skyesightclient debug ... (SkyesightClientDebugCommands).
+                                        )
                                 .then(Commands.literal("logs")
                                         .then(Commands.literal("quiet")
                                                 .executes(context -> {

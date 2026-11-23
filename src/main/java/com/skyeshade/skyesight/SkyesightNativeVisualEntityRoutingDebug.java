@@ -2,11 +2,6 @@ package com.skyeshade.skyesight;
 
 import com.skyeshade.skyesight.api.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
-import com.skyeshade.skyesight.client.portal.PortalDirectStencilRenderer;
-import com.skyeshade.skyesight.client.world.SkyesightPortalEntityPool;
-import com.skyeshade.skyesight.client.world.SkyesightVisualEntity;
-import com.skyeshade.skyesight.client.world.SkyesightVisualWorld;
-import com.skyeshade.skyesight.client.world.SkyesightVisualWorldManager;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.LinkedHashMap;
@@ -18,6 +13,13 @@ public final class SkyesightNativeVisualEntityRoutingDebug {
     private static volatile boolean enabled;
 
     private SkyesightNativeVisualEntityRoutingDebug() {}
+
+    /** Client-side numbers the status report includes; the client command that prints it supplies them. */
+    public interface LiveCounts {
+        boolean poolRenderingEnabled();
+        int portalEntityPoolCount(RegisteredPortalView view);
+        int snapshotStoreCount(ResourceLocation viewId);
+    }
 
     public static boolean enabled() {
         return enabled;
@@ -221,7 +223,7 @@ public final class SkyesightNativeVisualEntityRoutingDebug {
         }
     }
 
-    public static String status() {
+    public static String status(LiveCounts live) {
         List<RegisteredPortalView> views = SkyesightPortalApi.getAllPortals();
         for (RegisteredPortalView view : views) {
             if (view != null && view.isCrossDimension()) {
@@ -233,8 +235,8 @@ public final class SkyesightNativeVisualEntityRoutingDebug {
             return "debugStatus=" + (enabled ? "enabled" : "disabled")
                     + " countersPaused=" + (!enabled)
                     + " populationEnabled=" + SkyesightPortalEntityPoolConfig.portalEntityPoolPopulationEnabled()
-                    + " portalEntityPoolRenderingEnabled=" + PortalDirectStencilRenderer.portalEntityPoolRenderingEnabled()
-                    + " renderSource=" + renderSource()
+                    + " portalEntityPoolRenderingEnabled=" + live.poolRenderingEnabled()
+                    + " renderSource=" + renderSource(live)
                     + " activeCrossDimViews=" + activeCrossDimViewCount(views)
                     + " firstFailureReason=" + firstFailureReason(null, null, 0, 0)
                     + " no cross-dim views/counters";
@@ -250,19 +252,19 @@ public final class SkyesightNativeVisualEntityRoutingDebug {
                 .append(" populationDisabledForSession=")
                 .append(SkyesightPortalEntityPoolConfig.populationDisabledForSession())
                 .append(" portalEntityPoolRenderingEnabled=")
-                .append(PortalDirectStencilRenderer.portalEntityPoolRenderingEnabled())
+                .append(live.poolRenderingEnabled())
                 .append(" renderSource=")
-                .append(renderSource());
+                .append(renderSource(live));
         for (Map.Entry<ResourceLocation, Counters> entry : COUNTERS_BY_VIEW.entrySet()) {
             RegisteredPortalView view = SkyesightPortalApi.getPortal(entry.getKey().toString());
             Counters counters = entry.getValue();
-            int livePortalPoolCount = livePortalEntityPoolCount(view);
-            int liveSnapshotCount = liveSnapshotStoreCount(entry.getKey());
+            int livePortalPoolCount = view == null ? 0 : live.portalEntityPoolCount(view);
+            int liveSnapshotCount = live.snapshotStoreCount(entry.getKey());
             builder.append(" | viewId=").append(entry.getKey())
                     .append(" targetDim=").append(view == null ? "-" : view.target().dimension().location())
                     .append(" generation=").append(view == null ? "-" : view.generation())
                     .append(" populationEnabled=").append(SkyesightPortalEntityPoolConfig.portalEntityPoolPopulationEnabled())
-                    .append(" portalEntityPoolRenderingEnabled=").append(PortalDirectStencilRenderer.portalEntityPoolRenderingEnabled())
+                    .append(" portalEntityPoolRenderingEnabled=").append(live.poolRenderingEnabled())
                     .append(" firstFailureReason=").append(firstFailureReason(view, counters, livePortalPoolCount, liveSnapshotCount))
                     .append(" activeViewsSeen=").append(counters.activeCrossDimViewsSeen)
                     .append(" serverTrackerUpdateCalls=").append(counters.serverTrackerUpdateCalls)
@@ -293,8 +295,8 @@ public final class SkyesightNativeVisualEntityRoutingDebug {
         return builder.toString();
     }
 
-    private static String renderSource() {
-        return PortalDirectStencilRenderer.portalEntityPoolRenderingEnabled()
+    private static String renderSource(LiveCounts live) {
+        return live.poolRenderingEnabled()
                 ? "portal_entity_pool_if_available_else_snapshot"
                 : "snapshot";
     }
@@ -354,27 +356,6 @@ public final class SkyesightNativeVisualEntityRoutingDebug {
         int count = 0;
         for (RegisteredPortalView view : views) {
             if (view != null && view.active() && view.isCrossDimension()) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private static int livePortalEntityPoolCount(RegisteredPortalView view) {
-        if (view == null) {
-            return 0;
-        }
-        return SkyesightPortalEntityPool.count(view.id(), view.target().dimension());
-    }
-
-    private static int liveSnapshotStoreCount(ResourceLocation viewId) {
-        SkyesightVisualWorld world = SkyesightVisualWorldManager.get(viewId);
-        if (world == null || world.isClosed()) {
-            return 0;
-        }
-        int count = 0;
-        for (SkyesightVisualEntity visualEntity : world.entityStore().entities()) {
-            if (visualEntity != null && visualEntity.entity() != null && !visualEntity.entity().isRemoved()) {
                 count++;
             }
         }

@@ -1,4 +1,6 @@
-package com.skyeshade.skyesight.api;
+package com.skyeshade.skyesight.api.client;
+
+import com.skyeshade.skyesight.api.*;
 
 import com.skyeshade.skyesight.client.transition.SecondaryTransition;
 import net.minecraft.resources.ResourceLocation;

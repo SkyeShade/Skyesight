@@ -1,6 +1,7 @@
-package com.skyeshade.skyesight.api;
+package com.skyeshade.skyesight.api.client;
 
-import com.skyeshade.skyesight.Skyesight;
+import com.skyeshade.skyesight.api.*;
+
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
@@ -47,7 +48,7 @@ public final class SkyesightCameraApi {
             int renderDistanceChunks,
             SkyesightViewRenderOptions options
     ) {
-        return Skyesight.api().createView(new SkyesightViewSpec(
+        return SkyesightApi.get().createView(new SkyesightViewSpec(
                 id,
                 dimension,
                 position,
@@ -62,10 +63,10 @@ public final class SkyesightCameraApi {
     }
 
     public static Optional<SkyesightCameraView> get(ResourceLocation id) {
-        return Skyesight.api().getView(id).map(view -> view);
+        return SkyesightApi.get().getView(id).map(view -> view);
     }
 
     public static boolean destroy(ResourceLocation id) {
-        return Skyesight.api().destroyView(id);
+        return SkyesightApi.get().destroyView(id);
     }
 }

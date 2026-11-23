@@ -1,6 +1,7 @@
 package com.skyeshade.skyesight.client.transition;
 
 import com.skyeshade.skyesight.api.*;
+import com.skyeshade.skyesight.api.client.*;
 import com.skyeshade.skyesight.client.portal.PortalDirectStencilRenderer;
 import com.skyeshade.skyesight.client.portal.PortalInteractionClient;
 import com.skyeshade.skyesight.client.render.entity.PortalEntitySplicing;

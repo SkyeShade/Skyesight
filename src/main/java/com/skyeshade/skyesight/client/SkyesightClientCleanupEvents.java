@@ -39,9 +39,7 @@ public final class SkyesightClientCleanupEvents {
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        if (Skyesight.api() instanceof SkyesightClientApi clientApi) {
-            clientApi.closeAll();
-        }
+        SkyesightClientApi.INSTANCE.closeAll();
         invalidateLevelBoundCaches("client_logout");
         lastSeenLevel = null;
         lastSeenDimension = null;
