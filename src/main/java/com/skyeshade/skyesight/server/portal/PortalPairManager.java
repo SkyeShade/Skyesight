@@ -5,7 +5,10 @@ import com.skyeshade.skyesight.network.SkyesightPortalPairPayload;
 import com.skyeshade.skyesight.server.SkyesightRemoteViewLifecycleHandler;
 import com.skyeshade.skyesight.server.SkyesightServerChunkLoader;
 import com.skyeshade.skyesight.Skyesight;
+import com.skyeshade.skyesight.api.internal.SkyesightPortalRaycast;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -32,6 +35,21 @@ public final class PortalPairManager {
                     || id.toString().equals(SkyesightPortalPairPayload.portalId(owner, false))) return true;
         }
         return false;
+    }
+    /** Open directions of pairs with interaction on, whose source is in {@code dimension}. */
+    static void interactionLinks(ResourceKey<Level> dimension, List<SkyesightPortalRaycast.Link> out) {
+        PAIRS.forEach((owner, pair) -> {
+            if (pair.settings.interaction() == PortalInteraction.NONE) return;
+            for (boolean fromA : new boolean[]{true, false}) {
+                if (!pair.settings.directionality().allows(fromA)) continue;
+                var source = fromA ? pair.a : pair.b;
+                if (!source.dimension().equals(dimension)) continue;
+                var aperture = pair.settings.aperture(fromA);
+                out.add(new SkyesightPortalRaycast.Link(ResourceLocation.parse(SkyesightPortalPairPayload.portalId(owner, fromA)),
+                        pair.revision, source, fromA ? pair.b : pair.a, local -> aperture.contains(source, local),
+                        pair.settings.sides(fromA), pair.settings.interaction()));
+            }
+        });
     }
     public static PortalDefinition definition(UUID id) {
         var pair = PAIRS.get(id);

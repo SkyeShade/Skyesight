@@ -34,12 +34,13 @@ new PortalRegionDefinition(
         int entityRadiusChunks,            // entities drawn, at most the terrain radius
         int simulationRadiusChunks,        // far side kept ticking on the server, at most the entity radius
         PortalRegionWindowSettings windowSettings,
-        boolean entitySplicing)
+        boolean entitySplicing,
+        PortalInteraction interaction)
 ```
 
-Shorter constructors drop the last arguments from the end: no splicing, then default window settings, then no
-simulation. The record is immutable; `withWindowSettings(...)` and `withEntitySplicing(...)` give changed
-copies.
+Shorter constructors drop the last arguments from the end: no interaction, then no splicing, then default
+window settings, then no simulation. The record is immutable; `withWindowSettings(...)`,
+`withEntitySplicing(...)` and `withInteraction(...)` give changed copies.
 
 The constructor checks its radii and throws `IllegalArgumentException` if they don't fit: terrain radius 1 to
 128, entity radius at most that, simulation radius at most the entity radius, and the terrain radius has to
@@ -125,9 +126,16 @@ loaded and ticking. That's fine for most scenery.
 out of the destination. On regions the entity's eye decides which side it belongs to, so a player standing on
 a floor region counts as above it.
 
+## Interaction
+
+`interaction` works as on pairs: `NONE` by default, `ENTITIES` to attack and right-click entities through the
+open parts of the plane, `FULL` to mine, place, use blocks and open containers as well. The server checks every
+action the same way, against the region's revision. On a bidirectional region it applies both ways.
+
 ## Trying it in game
 
 `/skyesightregion horizontal <length> <destination> <destinationY>` registers a test region four blocks under
 you, `length` by 48 blocks along X, using the frames above. Look down at it. `/skyesightregion configure
-<visibleSize> <warmMargin>` changes its window, `/skyesightregion splicing <true|false>` its splicing, and
+<visibleSize> <warmMargin>` changes its window, `/skyesightregion splicing <true|false>` its splicing,
+`/skyesightregion interaction <none|entities|full>` what you can do through it, and
 `/skyesightregionstatus` shows what your client is drawing.

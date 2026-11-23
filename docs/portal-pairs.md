@@ -131,6 +131,36 @@ spliced body around the camera. Everyone else, and the player in third person, s
 Splicing is off by default and costs nothing while no pair or region has it on. Turning it on or off with
 `update` doesn't restart the pair's views.
 
+## Interaction
+
+```java
+builder.interaction(PortalInteraction.ENTITIES);
+```
+
+`PortalInteraction` says what a player can do to the far side through a pair's openings:
+
+| Level | Through the window |
+|---|---|
+| `NONE` | nothing; the default |
+| `ENTITIES` | attack entities and right-click them (trade, shear, ride, leash) |
+| `FULL` | that, plus mining, placing, using blocks, and opening containers and other menus |
+
+With `ENTITIES`, a block on the far side is out of reach: aiming at it acts as if the window weren't
+interactive, so you hit whatever is behind you on your own side of the plane, usually air.
+
+The server stays in charge. The client sends only the portal, its revision and what the player wants to do
+(attack, use, start or stop mining). The server traces the ray again from the player's real eye position and
+look direction and goes ahead only if it went through that one portal (no chains) at the pair's current
+revision, ended within the player's block or entity reach measured along the whole bent ray, hit something the
+pair's interaction level allows, is inside the world border, and passes `mayInteract` (spawn protection and
+claims). Mining rechecks this every tick, and a container opened through a window closes when the ray to it
+stops being valid. While the action runs, vanilla code that asks where the player is gets their pose carried
+through the portal, so block facing, item use and menus behave as if the player stood on the far side.
+
+Interaction follows the pair's sides and directionality: you can only act through an opening you can look
+through. Like splicing, changing it with `update` doesn't restart the views, and it costs nothing while every
+pair and region has it set to `NONE`.
+
 ## What clients do
 
 A client only streams and draws a pair when the player is within `portalRenderDistanceBlocks` of it (64 by

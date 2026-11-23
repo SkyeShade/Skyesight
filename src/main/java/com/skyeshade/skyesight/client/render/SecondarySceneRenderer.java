@@ -1,6 +1,7 @@
 package com.skyeshade.skyesight.client.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.skyeshade.skyesight.client.portal.PortalInteractionClient;
 import com.skyeshade.skyesight.client.portal.SecondaryBlockCracks;
 import com.skyeshade.skyesight.client.render.entity.PortalDimensionEntitySources;
 import com.skyeshade.skyesight.client.render.entity.PortalRenderableEntity;
@@ -79,6 +80,7 @@ public final class SecondarySceneRenderer {
             if (terrainRendered) {
                 prepare(scene);
                 SecondaryBlockCracks.render(scene);
+                PortalInteractionClient.renderOutline(scene);
                 RecursivePortalRenderer.render(scene);
             }
         } finally {

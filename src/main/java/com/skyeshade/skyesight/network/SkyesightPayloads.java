@@ -1,5 +1,6 @@
 package com.skyeshade.skyesight.network;
 
+import com.skyeshade.skyesight.server.portal.PortalInteractions;
 import com.skyeshade.skyesight.server.portal.PortalProxyArmorStandDebugManager;
 import com.skyeshade.skyesight.server.SkyesightParticleWatches;
 import com.skyeshade.skyesight.server.SkyesightRemoteViewLifecycleHandler;
@@ -28,6 +29,11 @@ public final class SkyesightPayloads {
 
         registrar.playToClient(SkyesightPortalPairPayload.TYPE, SkyesightPortalPairPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightPortalPairPayload.TYPE));
 
+        registrar.playToServer(SkyesightPortalInteractionPayload.TYPE, SkyesightPortalInteractionPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (context.player() instanceof ServerPlayer player)
+                        PortalInteractions.handle(player, payload);
+                }));
         registrar.playToServer(SkyesightParticleWatchPayload.TYPE, SkyesightParticleWatchPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> {
                     if (context.player() instanceof ServerPlayer player)

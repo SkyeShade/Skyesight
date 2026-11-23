@@ -2,6 +2,7 @@ package com.skyeshade.skyesight.mixin.server;
 
 import com.skyeshade.skyesight.network.SkyesightLevelEventPayload;
 import com.skyeshade.skyesight.server.SkyesightServerViewTracker;
+import com.skyeshade.skyesight.server.portal.PortalInteractionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
@@ -25,9 +26,10 @@ public abstract class PortalLevelEventMixin {
         long sequence = ++skyesight$effectSequence;
         for (var watched : SkyesightServerViewTracker.viewsWatching(level.dimension(), new ChunkPos(pos))) {
             var player = level.getServer().getPlayerList().getPlayer(watched.playerId());
-            // The breaker predicted its own break event; anyone else nearby got vanilla's broadcast.
+            var context = player == null ? null : PortalInteractionContext.forEntity(player);
             boolean vanillaDelivered = player != null && (player == excluded
-                    || player.level() == level && player.position().distanceToSqr(Vec3.atCenterOf(pos)) < 64 * 64);
+                    ? context == null // Ordinary physical mining predicted its own break event.
+                    : player.level() == level && player.position().distanceToSqr(Vec3.atCenterOf(pos)) < 64 * 64);
             if (player != null) PacketDistributor.sendToPlayer(player,
                     new SkyesightLevelEventPayload(watched.watch().viewId(), watched.watch().generation(), level.dimension(), pos, id, data, sequence, vanillaDelivered));
         }

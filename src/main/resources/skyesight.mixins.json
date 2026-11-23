@@ -4,6 +4,15 @@
   "plugin": "com.skyeshade.skyesight.mixin.SkyesightMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "common.EntityPortalInteractionMixin",
+    "common.LivingPortalInteractionMixin",
+    "common.PortalSeamBlockPlacementMixin",
+    "server.PortalInteractionGameModeAccessor",
+    "server.PortalInteractionPacketMixin",
+    "server.PortalInteractionMenuMixin",
+    "server.PortalMiningTickMixin",
+    "server.PortalContainerOpenersMixin",
+    "server.PortalInteractionMenuPacketMixin",
     "common.ItemEntityAnimationAccessor",
     "server.PortalDestroyProgressMixin",
     "server.PortalLevelEventMixin",
@@ -32,6 +41,12 @@
     "server.spawn.ServerChunkCachePortalSimulationMixin"
   ],
   "client": [
+    "client.PortalOutlineInvoker",
+    "client.MinecraftPortalInteractionMixin",
+    "client.GameRendererPortalPickMixin",
+    "client.PortalClientMiningMixin",
+    "client.PortalCarriedItemInvoker",
+    "client.PortalClientCracksMixin",
     "client.PortalSeamFaceMixin",
     "client.PortalSeamRenderRegionMixin",
     "client.sodium.PortalSeamLevelSliceMixin",

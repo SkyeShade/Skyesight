@@ -42,6 +42,19 @@ public final class PortalRegionManager {
         for(var player:server.getPlayerList().getPlayers()) for(boolean reverse:new boolean[]{false,true})
             SkyesightRemoteViewLifecycleHandler.removeView(player,SkyesightPortalRegionPayload.viewId(id,reverse));
     }
+    /** Directions of regions with interaction on, whose source is in {@code dimension}. */
+    static void interactionLinks(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension,
+            List<com.skyeshade.skyesight.api.internal.SkyesightPortalRaycast.Link> out) {
+        for(var p:DEFINITIONS.values()) {
+            var d=p.definition();
+            if(d.interaction()==PortalInteraction.NONE) continue;
+            var forward=SkyesightPortalRegionPayload.viewId(p.id(),false);var backward=SkyesightPortalRegionPayload.viewId(p.id(),true);
+            if(d.source().dimension().equals(dimension))
+                out.add(com.skyeshade.skyesight.api.internal.PortalRegionAperture.link(d,forward,backward,p.revision()));
+            if(d.bidirectional() && d.destination().dimension().equals(dimension))
+                out.add(com.skyeshade.skyesight.api.internal.PortalRegionAperture.link(d.reversed(),backward,forward,p.revision()));
+        }
+    }
     public static PortalRegionDefinition forView(ResourceLocation id) {
         for(var p:DEFINITIONS.values()) for(boolean reverse:new boolean[]{false,true})
             if(SkyesightPortalRegionPayload.viewId(p.id(),reverse).equals(id)) return p.definition();

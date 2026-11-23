@@ -36,6 +36,28 @@ public final class PortalPairClient {
         return portal.renderBackface() ? PortalSidedness.BOTH : PortalSidedness.FRONT_ONLY;
     }
 
+    public static boolean anyInteraction() {
+        for (var pair : DEFINITIONS.values()) if (pair.settings.interaction() != PortalInteraction.NONE) return true;
+        return false;
+    }
+
+    /** Open directions of pairs with interaction on, whose source is in {@code dimension}. Same ids and revisions as the server's. */
+    public static void interactionLinks(ResourceKey<Level> dimension, List<com.skyeshade.skyesight.api.internal.SkyesightPortalRaycast.Link> out) {
+        DEFINITIONS.forEach((owner, pair) -> {
+            if (pair.settings.interaction() == PortalInteraction.NONE) return;
+            for (boolean fromA : new boolean[]{true, false}) {
+                if (!pair.settings.directionality().allows(fromA)) continue;
+                var source = fromA ? pair.a : pair.b;
+                if (!source.dimension().equals(dimension)) continue;
+                var aperture = pair.settings.aperture(fromA);
+                out.add(new com.skyeshade.skyesight.api.internal.SkyesightPortalRaycast.Link(
+                        ResourceLocation.parse(SkyesightPortalPairPayload.portalId(owner, fromA)), REVISIONS.get(owner),
+                        source, fromA ? pair.b : pair.a, local -> aperture.contains(source, local),
+                        pair.settings.sides(fromA), pair.settings.interaction()));
+            }
+        });
+    }
+
     public static boolean anySplicing() {
         for (var pair : DEFINITIONS.values()) if (pair.settings.entitySplicing()) return true;
         return false;
@@ -65,10 +87,12 @@ public final class PortalPairClient {
             var old = DEFINITIONS.put(owner, new Pair(message.a(), message.b(), settings));
             REVISIONS.put(owner, message.revision());
             PortalSpliceLinks.invalidate();
-            // Splicing is render-only and read per frame. Re-registering the views for it would restart
-            // their streams, and entities already tracked by the server would not be sent to them again.
+            PortalInteractionLinksClient.invalidate();
+            // Splicing and interaction are read per frame or per action. Re-registering the views for them would
+            // restart their streams for nothing.
             if (old != null && old.a.equals(message.a()) && old.b.equals(message.b())
-                    && old.settings.withEntitySplicing(settings.entitySplicing()).equals(settings)) return;
+                    && old.settings.withEntitySplicing(settings.entitySplicing()).withInteraction(settings.interaction())
+                    .equals(settings)) return;
             PortalViews.registerPortalPair(a, message.a(), b, message.b(),
                     settings.renderA().withStencilMask(PortalStencilMask.aperture(settings.apertureA())),
                     settings.renderB().withStencilMask(PortalStencilMask.aperture(settings.apertureB())),
@@ -82,6 +106,7 @@ public final class PortalPairClient {
             PortalViews.removePortalPair(a, b);
         }
         PortalSpliceLinks.invalidate();
+        PortalInteractionLinksClient.invalidate();
     }
 
     @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
@@ -90,5 +115,6 @@ public final class PortalPairClient {
             PortalViews.removePortalPair(SkyesightPortalPairPayload.portalId(id, true), SkyesightPortalPairPayload.portalId(id, false));
         DEFINITIONS.clear(); REVISIONS.clear();
         PortalSpliceLinks.invalidate();
+        PortalInteractionLinksClient.invalidate();
     }
 }

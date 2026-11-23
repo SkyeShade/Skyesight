@@ -2,12 +2,12 @@
 
 Skyesight lite gives Minecraft see-through portals. A portal is a window: you look into it and see another
 place, in the same dimension or a different one, with live terrain, entities, particles, sky and lighting.
-Nothing crosses. Players, mobs, items and projectiles pass through the plane as if it weren't there, and you
-can't mine, place or open containers through it.
+Nothing crosses. Players, mobs, items and projectiles pass through the plane as if it weren't there. By default
+you can't hit, mine, place or open anything through it either; a pair or region can opt in to that.
 
-Full Skyesight is the same renderer plus gameplay: walking through portals, collision against the far side,
-and interacting with blocks you see through a window. Lite keeps the rendering and drops all of that, so it's
-a smaller, simpler dependency for mods that only need windows. The renderer and the streaming code are the
+Full Skyesight is the same renderer plus gameplay: walking through portals and collision against the far side.
+Lite keeps the rendering and drops traversal, so it's a smaller, simpler dependency for mods that only need
+windows. The renderer and the streaming code are the
 same; lite is built from full Skyesight 1.1.7.
 
 ## Versions
@@ -16,7 +16,7 @@ same; lite is built from full Skyesight 1.1.7.
 - Works without Sodium. With Sodium, it's built and tested against 0.6.x (0.6.13). Sodium 0.8 is not supported
   yet: lite branched off before the 0.8 work in full Skyesight 1.1.8.
 - Client and server both need it, and the server's copy must be lite too. Lite's network protocol is
-  `18-lite`, so a lite client won't connect to a full Skyesight server or the other way round.
+  `19-lite`, so a lite client won't connect to a full Skyesight server or the other way round.
 
 ## Depending on it
 
@@ -108,6 +108,22 @@ PortalDefinition spliced = window.toBuilder()
         .build();
 ```
 
+### Reaching through
+
+A pair or region can let players act on what they see through it. `ENTITIES` lets them attack and right-click
+entities on the far side; `FULL` adds mining, placing, using blocks and opening containers.
+
+```java
+PortalDefinition shop = window.toBuilder()
+        .interaction(PortalInteraction.FULL)
+        .build();
+```
+
+It's off (`NONE`) by default. The server decides everything: the client only says what it wants to do, and the
+server traces the ray again from the player's real eye and checks reach, that it went through exactly that one
+portal at its current revision, the interaction level, the world border and protection (spawn protection and
+claims) before doing anything.
+
 ### A horizontal region
 
 A region is a large flat opening, like a stretch of Overworld floor at y=60 that looks down into the Nether at
@@ -153,12 +169,13 @@ All server commands need permission level 2.
 
 - `/skyesightpair a` and `/skyesightpair b` drop a 2 by 3 endpoint where you stand, open on both sides. After
   `b` you have a pair; one pair per player.
-- `/skyesightpair splicing <true|false>` switches entity splicing on your pair, and `/skyesightpair remove`
-  removes it.
+- `/skyesightpair splicing <true|false>` switches entity splicing on your pair, `/skyesightpair interaction
+  <none|entities|full>` sets what you can do through it, and `/skyesightpair remove` removes it.
 - `/skyesightregion horizontal <length> <destination> <destinationY>` makes a test region four blocks under you:
   a strip `length` blocks long and 48 wide along X, showing `destination` at `destinationY`. Look down at it.
 - `/skyesightregion configure <visibleSize> <warmMargin>` changes its window, `/skyesightregion splicing
-  <true|false>` its splicing, and `/skyesightregion remove` removes it.
+  <true|false>` its splicing, `/skyesightregion interaction <none|entities|full>` its interaction, and
+  `/skyesightregion remove` removes it.
 - `/skyesightregionstatus` (client) lists the region windows your client is drawing, and
   `/skyesightwarmupstatus` shows the server's chunk streaming.
 - `/skyesightclient debug portal-entity-pool status`, `/skyesightclient debug multipart-entities status` and
@@ -184,7 +201,8 @@ the jar.
 
 ## More
 
-- [docs/portal-pairs.md](docs/portal-pairs.md): endpoints, sides, apertures, render settings, splicing.
+- [docs/portal-pairs.md](docs/portal-pairs.md): endpoints, sides, apertures, render settings, splicing,
+  interaction.
 - [docs/portal-regions.md](docs/portal-regions.md): frames, shapes, windows and radii.
 - [docs/views-and-cameras.md](docs/views-and-cameras.md): rendering the world into a texture, and frozen entity
   visuals.

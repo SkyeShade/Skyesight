@@ -9,10 +9,12 @@ file names below are Fraghalma's.
 - Lite is based on full Skyesight 1.1.7. If you're on 1.1.8 for Sodium 0.8, lite doesn't run on Sodium 0.8 yet;
   stay on Sodium 0.6.
 - The jar is `skyesight-1.1.7-lite.jar` and the mod id is still `skyesight`. Server and clients all need lite:
-  the network protocol is `18-lite` and won't talk to full Skyesight.
+  the network protocol is `19-lite` and won't talk to full Skyesight.
 - Nothing crosses in lite. If your design relies on players walking through a portal, lite won't do that for
   you; you'd have to move them yourself, for example with your own trigger and `teleportTo`. Fraghalma's Decay
   gameplay portals become windows.
+- Acting through a window is opt-in. Full Skyesight let players mine and use blocks through traversable
+  portals; in lite that's `interaction(PortalInteraction.FULL)` on the pair (section 5).
 
 ## 1. PortalBehavior is gone
 
@@ -100,11 +102,16 @@ id, a, b, settings)`, build a `PortalDefinition` with the same parts and call `r
 `com.skyeshade.skyesight.api.internal`. That package isn't API; if you read the registry for something, tell us
 what you need.
 
-## 5. Removed with crossing
+## 5. Removed with crossing, and interaction as a setting
 
-These only made sense with traversal or interaction and don't exist in lite: `SkyesightPortalGameplayApi`,
-`SkyesightPortalRaycast`, `SkyesightServerPortalRays`, `SkyesightTransitionApi`, `SkyesightTransition`, the
-traversal debug stick and `PortalCollisionMath`.
+These only made sense with traversal and don't exist in lite: `SkyesightPortalGameplayApi`,
+`SkyesightTransitionApi`, `SkyesightTransition`, the traversal debug stick and `PortalCollisionMath`.
+
+In full Skyesight, interaction came with `PortalBehavior.TRAVERSABLE`. In lite it's its own setting,
+`PortalInteraction`, on pairs and regions: `NONE` (the default), `ENTITIES` or `FULL`. The server-side checks
+are the same as in full Skyesight. If the Decay portals should keep letting players mine through them, add
+`.interaction(PortalInteraction.FULL)` where `.behavior(...)` was. `SkyesightPortalRaycast` and
+`SkyesightServerPortalRays` still exist but moved to `com.skyeshade.skyesight.api.internal`, which isn't API.
 
 ## 6. Smaller changes
 
@@ -133,4 +140,5 @@ equivalent in `api.client`.
 2. Change the moved imports in the 8 client files listed above.
 3. Remove `.behavior(PortalBehavior.TRAVERSABLE)` from `DecayPortalDescriptor` and the behaviour assertion from
    `DecayPortalDefinitionTest`.
-4. Decide what the Decay portals should do now that they don't carry players.
+4. Decide what the Decay portals should do now that they don't carry players, and whether they need
+   `.interaction(PortalInteraction.FULL)`.
