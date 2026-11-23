@@ -19,8 +19,8 @@ public final class SkyesightCameraApi {
     private SkyesightCameraApi() {}
 
     /**
-     * A view with a 70 degree field of view, 8 chunks of terrain and default options. Returns the existing
-     * view if one with this id is open.
+     * A view with a 70 degree field of view, 8 chunks of terrain and default options. An open view with the
+     * same id is closed and replaced, so look it up with {@link #get} first if you want to keep it.
      */
     public static SkyesightCameraView create(
             ResourceLocation id,
@@ -44,8 +44,8 @@ public final class SkyesightCameraApi {
     }
 
     /**
-     * A view with every setting given. {@code fov} is the vertical field of view in degrees. Returns the
-     * existing view if one with this id is open.
+     * A view with every setting given. {@code fov} is the vertical field of view in degrees. An open view
+     * with the same id is closed and replaced.
      */
     public static SkyesightCameraView create(
             ResourceLocation id,

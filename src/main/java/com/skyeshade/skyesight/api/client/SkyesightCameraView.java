@@ -62,7 +62,7 @@ public interface SkyesightCameraView extends AutoCloseable {
     /** Changes what the view draws. */
     void setRenderOptions(SkyesightViewRenderOptions options);
 
-    /** Changes the output size in pixels. The backing target is recreated on the next render. */
+    /** Changes the output size in pixels. The backing target is recreated on the render thread. */
     void resize(int width, int height);
 
     /** Output width in pixels. */
@@ -96,7 +96,10 @@ public interface SkyesightCameraView extends AutoCloseable {
     /** True once the view has been closed. */
     boolean isClosed();
 
-    /** Closes the view and frees its target. Same as destroying it through the API. */
+    /**
+     * Closes the view and frees its target. Destroying it through {@link SkyesightCameraApi#destroy} does this and
+     * also forgets the id.
+     */
     @Override
     void close();
 }

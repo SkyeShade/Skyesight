@@ -16,7 +16,7 @@ public interface SkyesightApi {
     /** The API instance. Replaces {@code Skyesight.api()} from full Skyesight. */
     static SkyesightApi get() { return SkyesightClientApi.INSTANCE; }
 
-    /** Creates a view, or returns the existing view with the same id. */
+    /** Creates a view. An open view with the same id is closed and replaced. */
     SkyesightViewHandle createView(SkyesightViewSpec spec);
 
     /** The view with this id, if it's open. */

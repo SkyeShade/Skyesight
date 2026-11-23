@@ -1,25 +1,192 @@
+# Skyesight lite
 
-Installation information
-=======
+Skyesight lite gives Minecraft see-through portals. A portal is a window: you look into it and see another
+place, in the same dimension or a different one, with live terrain, entities, particles, sky and lighting.
+Nothing crosses. Players, mobs, items and projectiles pass through the plane as if it weren't there, and you
+can't mine, place or open containers through it.
 
-This template repository can be directly cloned to get you started with a new
-mod. Simply create a new repository cloned from this one, by following the
-instructions provided by [GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
+Full Skyesight is the same renderer plus gameplay: walking through portals, collision against the far side,
+and interacting with blocks you see through a window. Lite keeps the rendering and drops all of that, so it's
+a smaller, simpler dependency for mods that only need windows. The renderer and the streaming code are the
+same; lite is built from full Skyesight 1.1.7.
 
-Once you have your clone, simply open the repository in the IDE of your choice. The usual recommendation for an IDE is either IntelliJ IDEA or Eclipse.
+## Versions
 
-If at any point you are missing libraries in your IDE, or you've run into problems you can
-run `gradlew --refresh-dependencies` to refresh the local cache. `gradlew clean` to reset everything 
-{this does not affect your code} and then start the process again.
+- Minecraft 1.21.1, NeoForge 21.1.228 or newer.
+- Works without Sodium. With Sodium, it's built and tested against 0.6.x (0.6.13). Sodium 0.8 is not supported
+  yet: lite branched off before the 0.8 work in full Skyesight 1.1.8.
+- Client and server both need it, and the server's copy must be lite too. Lite's network protocol is
+  `18-lite`, so a lite client won't connect to a full Skyesight server or the other way round.
 
-Mapping Names:
-============
-By default, the MDK is configured to use the official mapping names from Mojang for methods and fields 
-in the Minecraft codebase. These names are covered by a specific license. All modders should be aware of this
-license. For the latest license text, refer to the mapping file itself, or the reference copy here:
-https://github.com/NeoForged/NeoForm/blob/main/Mojang.md
+## Depending on it
 
-Additional Resources: 
-==========
-Community Documentation: https://docs.neoforged.net/  
-NeoForged Discord: https://discord.neoforged.net/
+The mod id is `skyesight` and the jar is `skyesight-<version>.jar`. There's no public Maven repository, so
+either drop the jar into your project or publish it to a local repository.
+
+With the jar in your project's `libs/`:
+
+```groovy
+dependencies {
+    implementation files("libs/skyesight-1.1.7-lite.jar")
+}
+```
+
+To bundle it with Jar-in-Jar, give the file a coordinate first:
+
+```groovy
+repositories {
+    flatDir { dirs 'libs'; content { includeModule('com.skyeshade', 'skyesight') } }
+}
+dependencies {
+    implementation files("libs/skyesight-1.1.7-lite.jar")
+    jarJar("com.skyeshade:skyesight:1.1.7-lite") { version { strictly "[1.1.7-lite]" } }
+}
+```
+
+Running `./gradlew publish` in this repository writes a Maven layout to `repo/`, which you can add as a
+`maven { url = ... }` repository instead.
+
+Everything you're meant to call is in `com.skyeshade.skyesight.api` (both sides) and
+`com.skyeshade.skyesight.api.client` (client only). `com.skyeshade.skyesight.api.internal` is not API.
+
+## Quick start
+
+These snippets are compiled by `ReadmeQuickStartTest`, so they match the real API.
+
+### A pair
+
+A pair is two endpoints that look into each other. Register it on the server thread; every client that comes
+near either endpoint sees the other side.
+
+```java
+UUID id = UUID.fromString("6f1c2a52-8d39-4c1e-9a0e-3b2f7d1c5e00");
+PortalDefinition window = PortalDefinition.builder(id)
+        .endpointA(PortalEndpoint.of("garden", Level.OVERWORLD, new Vec3(100.5, 66.5, 200.5), Direction.NORTH, 2, 3))
+        .endpointB(PortalEndpoint.of("cavern", Level.NETHER, new Vec3(12.5, 71.5, 25.5), Direction.SOUTH, 2, 3))
+        .build();
+SkyesightPortalApi.register(server, window);
+```
+
+Each endpoint is a 2 by 3 block rectangle. `facing` is the direction you look when you look into it, so the
+garden endpoint above is seen from its south side, looking north. Stand in front of one endpoint and you see
+out of the front of the other. Both sides of each endpoint work by default.
+
+### A window in a wall
+
+Set into a wall, the back of an endpoint would draw inside the blocks. Make it one-sided:
+
+```java
+PortalDefinition wall = window.toBuilder()
+        .sides(PortalSidedness.FRONT_ONLY)
+        .build();
+SkyesightPortalApi.update(server, wall);
+```
+
+### A shaped opening
+
+An aperture is a grid stretched over the endpoint rectangle. `#` is open, `.` is closed.
+
+```java
+PortalDefinition round = window.toBuilder()
+        .aperture(PortalAperture.grid(
+                ".###.",
+                "#####",
+                "#####",
+                "#####",
+                ".###."))
+        .build();
+```
+
+### Entity splicing
+
+With splicing on, an entity that pokes through an endpoint shows its far half coming out of the other one, and
+the half past the plane is hidden where it really is. It's purely visual and off by default.
+
+```java
+PortalDefinition spliced = window.toBuilder()
+        .entitySplicing(true)
+        .build();
+```
+
+### A horizontal region
+
+A region is a large flat opening, like a stretch of Overworld floor at y=60 that looks down into the Nether at
+y=100. Clients only draw a window of it around themselves, so it can be as long as you like.
+
+```java
+var flat = new Quaternionf().rotateX((float) Math.PI / 2);
+PortalRegionDefinition floor = new PortalRegionDefinition(
+        ResourceLocation.fromNamespaceAndPath("mymod", "nether_floor"),
+        new PortalRegionFrame(Level.OVERWORLD, new Vec3(0, 60, 0), flat),
+        new PortalRegionFrame(Level.NETHER, new Vec3(0, 100, 0), new Quaternionf(flat).rotateY((float) Math.PI)),
+        PortalRegionShape.rectangle(-64, -64, 64, 64),
+        PortalSidedness.BACK_ONLY,
+        true,
+        64, 8, 4);
+SkyesightPortalRegionApi.register(server, floor);
+```
+
+The rotated frame lays the plane flat with its normal pointing down, so `BACK_ONLY` means it's seen from above.
+The last three numbers are how close a viewer has to be before it streams (blocks), the terrain radius and the
+entity radius (chunks). [docs/portal-regions.md](docs/portal-regions.md) explains the rest.
+
+## Persistence
+
+Registrations last for one server session. Skyesight saves nothing, so keep your definitions in your own saved
+data and register them again when the server starts. Registering an unchanged definition does nothing, so it's
+safe to do on every load.
+
+```java
+@SubscribeEvent
+static void onServerStarted(ServerStartedEvent event) {
+    for (PortalDefinition definition : MyPortals.saved(event.getServer()))
+        SkyesightPortalApi.register(event.getServer(), definition);
+}
+```
+
+Pick pair UUIDs that stay the same across restarts, for example `UUID.nameUUIDFromBytes` over something stable
+like a structure position. Client views are rebuilt from the server's registrations when a player joins.
+
+## In-game commands
+
+All server commands need permission level 2.
+
+- `/skyesightpair a` and `/skyesightpair b` drop a 2 by 3 endpoint where you stand, open on both sides. After
+  `b` you have a pair; one pair per player.
+- `/skyesightpair splicing <true|false>` switches entity splicing on your pair, and `/skyesightpair remove`
+  removes it.
+- `/skyesightregion horizontal <length> <destination> <destinationY>` makes a test region four blocks under you:
+  a strip `length` blocks long and 48 wide along X, showing `destination` at `destinationY`. Look down at it.
+- `/skyesightregion configure <visibleSize> <warmMargin>` changes its window, `/skyesightregion splicing
+  <true|false>` its splicing, and `/skyesightregion remove` removes it.
+- `/skyesightregionstatus` (client) lists the region windows your client is drawing, and
+  `/skyesightwarmupstatus` shows the server's chunk streaming.
+- `/skyesightclient debug portal-entity-pool status`, `/skyesightclient debug multipart-entities status` and
+  `/skyesightclient debug particle-watch-block <viewId> <x> <y> <z>` (or `clear`) are client commands for
+  looking into what a view is streaming.
+
+Two debug items, `skyesight:debug_portal_stick` and `skyesight:masked_portal_debug_stick` (use `/give`), place
+local test portals by clicking two blocks. They only work in singleplayer and aren't saved.
+
+## Building from source
+
+You need JDK 21.
+
+```
+./gradlew build        # compiles and runs the unit and architecture tests
+./gradlew runClient    # a dev client; Sodium and Iris are on its classpath
+./gradlew runServer    # a dev server; accept the EULA in run/eula.txt first
+```
+
+The jar lands in `build/libs/`. The `devbridge` source set holds actions for MCDevBridge, Skyesight's in-game
+test harness, and only compiles when `../MCDevBridge/build/libs/mcdevbridge-1.0.0.jar` exists; it never goes in
+the jar.
+
+## More
+
+- [docs/portal-pairs.md](docs/portal-pairs.md): endpoints, sides, apertures, render settings, splicing.
+- [docs/portal-regions.md](docs/portal-regions.md): frames, shapes, windows and radii.
+- [docs/views-and-cameras.md](docs/views-and-cameras.md): rendering the world into a texture, and frozen entity
+  visuals.
+- [docs/migrating-from-full.md](docs/migrating-from-full.md): what changes when a mod moves from full Skyesight
+  to lite.

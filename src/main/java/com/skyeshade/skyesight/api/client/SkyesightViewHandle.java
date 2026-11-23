@@ -12,7 +12,10 @@ public interface SkyesightViewHandle extends SkyesightCameraView {
     /** The mode the view was created with. */
     SkyesightRenderMode renderMode();
 
-    /** Clips everything on the negative side of {@code clipPlane} out of the next renders. */
+    /**
+     * Uses {@code clipPlane} as the near plane (an oblique projection), so only what lies on its positive side is
+     * drawn. Keep the camera on the negative side. This is how a portal view hides what's behind the exit.
+     */
     void setClipPlane(SkyesightClipPlane clipPlane);
 
     /** Stops clipping. */
