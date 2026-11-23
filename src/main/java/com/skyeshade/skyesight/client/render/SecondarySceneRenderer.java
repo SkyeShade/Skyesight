@@ -1,12 +1,11 @@
 package com.skyeshade.skyesight.client.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.skyeshade.skyesight.client.portal.PortalInteractionClient;
+import com.skyeshade.skyesight.client.portal.SecondaryBlockCracks;
 import com.skyeshade.skyesight.client.render.entity.PortalDimensionEntitySources;
 import com.skyeshade.skyesight.client.render.entity.PortalRenderableEntity;
 import com.skyeshade.skyesight.client.render.fog.SkyesightFogRenderer;
 import com.skyeshade.skyesight.client.render.light.SkyesightLightTextureUpdater;
-import com.skyeshade.skyesight.client.transition.SecondaryTransition;
 import com.skyeshade.skyesight.client.world.SecondaryParticleViews;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FogRenderer;
@@ -35,10 +34,7 @@ public final class SecondarySceneRenderer {
         var fogShape = RenderSystem.getShaderFogShape();
         float[] fogColor = RenderSystem.getShaderFogColor().clone();
         try (var ignored = SkyesightSecondaryRenderContext.push(scene.output(), frame.camera(), minecraft.getMainRenderTarget())) {
-            if (PlayerPerspectiveViews.contains(scene.viewId())) {
-                SkyesightFogRenderer.setupForPlayerTerrain(scene.level(), frame.camera(), partialTick,
-                        PlayerPerspectiveViews.radius(scene.viewId(), options.terrainRadius()));
-            } else SkyesightFogRenderer.setupForTerrain(scene.level(), frame.camera(), partialTick, options.terrainRadius());
+            SkyesightFogRenderer.setupForTerrain(scene.level(), frame.camera(), partialTick, options.terrainRadius());
             SkyesightLightTextureUpdater.updateFor(scene.level(), frame.camera(), partialTick);
             minecraft.gameRenderer.lightTexture().turnOnLightLayer();
             for (var pass : options.contentPasses()) {
@@ -82,7 +78,7 @@ public final class SecondarySceneRenderer {
             }
             if (terrainRendered) {
                 prepare(scene);
-                PortalInteractionClient.render(scene);
+                SecondaryBlockCracks.render(scene);
                 RecursivePortalRenderer.render(scene);
             }
         } finally {
@@ -98,7 +94,6 @@ public final class SecondarySceneRenderer {
             RenderSystem.setShaderFogShape(fogShape);
             RenderSystem.setShaderFogColor(fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
         }
-        if (terrainRendered && !RecursivePortalRenderer.isNestedScene()) SecondaryTransition.capture(scene);
         return terrainRendered;
     }
 
@@ -127,9 +122,6 @@ public final class SecondarySceneRenderer {
             entities = PortalDimensionEntitySources.renderableVisualEntitiesForDimension(scene.viewId(), scene.visualWorld(),
                     scene.level().dimension(), bounds, frame.frustum());
         }
-        if (!RecursivePortalRenderer.isNestedScene() && SecondaryTransition.renderingPrimaryPresentation() && Minecraft.getInstance().player != null
-                && Minecraft.getInstance().options.getCameraType().isFirstPerson())
-            entities = entities.stream().filter(entry -> !entry.entity().getUUID().equals(Minecraft.getInstance().player.getUUID())).toList();
         SecondaryEntityPass.renderSceneEntities(frame, Minecraft.getInstance(), scene.level(), entities,
                 scene.options().entityRadius(), scene.partialTick(), false, false, false, scene.output().frameBufferId);
     }

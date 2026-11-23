@@ -88,7 +88,7 @@ public final class SkyesightRemoteViewLifecycleHandler {
         SkyesightServerChunkLoader.removeAllForPlayer(player, java.util.Map.of());
     }
     public static void dimensionChanged(ServerPlayer player) {
-        SkyesightServerRemoteViewRegistry.removeNonTraversalViews(player).forEach(registration -> cleanup(player, registration));
+        SkyesightServerRemoteViewRegistry.removeNonPortalViews(player).forEach(registration -> cleanup(player, registration));
     }
     public static void releaseWatch(ServerPlayer player, ResourceLocation id) {
         var registration = SkyesightServerRemoteViewRegistry.resolve(player, id).orElse(null);

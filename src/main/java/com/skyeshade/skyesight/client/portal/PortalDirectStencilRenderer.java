@@ -1,7 +1,5 @@
 package com.skyeshade.skyesight.client.portal;
-import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.skyeshade.skyesight.api.PortalEndpoint;
 import com.skyeshade.skyesight.api.PortalRenderSettings;
@@ -9,21 +7,14 @@ import com.skyeshade.skyesight.api.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightClipPlane;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.client.render.MainTerrainStateSnapshot;
-import com.skyeshade.skyesight.client.render.PlayerPerspectiveViews;
 import com.skyeshade.skyesight.client.render.PortalSecondaryWorldRenderer;
 import com.skyeshade.skyesight.client.render.SecondaryParticlePass;
 import com.skyeshade.skyesight.client.render.SecondarySceneFrame;
-import com.skyeshade.skyesight.client.render.SecondarySceneOptions;
-import com.skyeshade.skyesight.client.render.SecondarySceneOutputState;
 import com.skyeshade.skyesight.client.render.SecondarySceneRenderer;
 import com.skyeshade.skyesight.client.render.SecondarySodiumTerrainPass;
 import com.skyeshade.skyesight.client.render.SecondaryViewContext;
 import com.skyeshade.skyesight.client.render.SecondaryViewFrame;
 import com.skyeshade.skyesight.client.render.SkyesightSecondaryRenderContext;
-import com.skyeshade.skyesight.client.render.state.PortalSecondaryRenderState;
-import com.skyeshade.skyesight.client.transition.SecondaryTransition;
-import com.skyeshade.skyesight.client.transition.TraversalPortalClient;
-import com.skyeshade.skyesight.client.transition.TraversalPortalStandby;
 import com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester;
 import com.skyeshade.skyesight.client.world.SkyesightVisualWorld;
 import com.skyeshade.skyesight.client.world.SkyesightVisualWorldManager;
@@ -112,16 +103,10 @@ public final class PortalDirectStencilRenderer {
             PortalSecondaryRotationMode.OLD_EXIT_PORTAL_RENDER_ROTATION;
 
     private static final Map<ResourceLocation, SecondaryViewContext> PORTAL_VIEW_CONTEXTS = new LinkedHashMap<>();
-    private static TextureTarget standbyTarget;
-    public static void closeStandbyTarget() {
-        if (standbyTarget != null) { standbyTarget.destroyBuffers(); standbyTarget = null; }
-    }
     private static final Map<ResourceLocation, Boolean> portalMaskWroteThisFrameByView = new HashMap<>();
     private static final Map<ResourceLocation, Matrix4f> portalMainViewProjectionByView = new HashMap<>();
     private static final Map<ResourceLocation, PortalVisibilityCull.PortalVisibilityResult> portalVisibilityThisFrameByView = new HashMap<>();
     private static final Map<ResourceLocation, PortalFrameVisibilityState> portalFrameVisibilityStateByView = new HashMap<>();
-    private static final Set<ResourceLocation> portalRenderedThisFrameByView = new HashSet<>();
-    public static boolean hasPresentedPortal(ResourceLocation id) { return portalRenderedThisFrameByView.contains(id); }
     private static final Set<ResourceLocation> invalidPortalStencilRefWarnings = new HashSet<>();
 
     public static void invalidateViewCaches(ResourceLocation viewId) {
@@ -136,7 +121,6 @@ public final class PortalDirectStencilRenderer {
         portalMainViewProjectionByView.remove(viewId);
         portalVisibilityThisFrameByView.remove(viewId);
         portalFrameVisibilityStateByView.remove(viewId);
-        portalRenderedThisFrameByView.remove(viewId);
         invalidPortalStencilRefWarnings.remove(viewId);
         PortalStickSkyWarmup.clear(viewId);
         PortalRenderTargetBounds.clear(viewId);
@@ -144,90 +128,18 @@ public final class PortalDirectStencilRenderer {
     }
 
     public static int invalidateLevelBoundCaches(String reason) {
-        return invalidateLevelBoundCaches(reason, Set.of());
-    }
-    public static int invalidateLevelBoundCaches(String reason, Set<ResourceLocation> retained) {
         int contextCount = PORTAL_VIEW_CONTEXTS.size();
-        for (var id : List.copyOf(PORTAL_VIEW_CONTEXTS.keySet()))
-            if (!retained.contains(id)) invalidateViewCaches(id);
+        for (var id : List.copyOf(PORTAL_VIEW_CONTEXTS.keySet())) invalidateViewCaches(id);
         portalMaskWroteThisFrameByView.clear();
         portalMainViewProjectionByView.clear();
         portalVisibilityThisFrameByView.clear();
         portalFrameVisibilityStateByView.clear();
-        portalRenderedThisFrameByView.clear();
         invalidPortalStencilRefWarnings.clear();
         PortalStickSkyWarmup.clearAll();
         PortalRenderTargetBounds.clearAll();
 
-        if (retained.isEmpty()) { PORTAL_SKY_CAPTURE_MANAGER.close(); closeStandbyTarget(); }
+        PORTAL_SKY_CAPTURE_MANAGER.close();
         return contextCount - PORTAL_VIEW_CONTEXTS.size();
-    }
-
-    /** The view's retained scene context, for a caller composing its world outside the aperture pass. */
-    public static SecondaryViewContext viewContext(RegisteredPortalView portal) {
-        return registeredRenderView(portal).renderView().viewContext();
-    }
-
-    /** Compile into the direction's existing visual backend, without a visible aperture draw. */
-    public static void warmStandby(RegisteredPortalView portal) {
-        var minecraft = Minecraft.getInstance();
-        if (minecraft.level == null || minecraft.player == null) return;
-        var world = SkyesightVisualWorldManager.getOrCreate(portal.id(), portal.target().dimension());
-        if (world == null || !world.environmentReady()) return;
-        var context = registeredRenderView(portal).renderView().viewContext();
-        var saved = SecondarySceneOutputState.capture();
-        boolean previous = PortalSecondaryRenderState.renderingSecondaryView;
-        try {
-            PortalSecondaryRenderState.renderingSecondaryView = true;
-            if (standbyTarget == null) standbyTarget = new TextureTarget(64, 64, true, Minecraft.ON_OSX);
-            var target = standbyTarget;
-            var camera = context.camera();
-            camera.setup(world.level(), minecraft.player, false, false, 0);
-            camera.setPositionPublic(portal.target().center());
-            camera.setRotationPublic(portal.target().rotation());
-            int radius = minecraft.options.getEffectiveRenderDistance();
-            var region = PortalRegionClient.definition(portal.id());
-            if (region != null) {
-                // Compile from the observer's mapped pose, not a wall-portal orientation.
-                if (portal.source().dimension().equals(minecraft.level.dimension())) {
-                    var main = minecraft.gameRenderer.getMainCamera();
-                    var rotation = PortalTraversalMath.rotation(portal.source().rotation(), portal.target().rotation());
-                    camera.setPositionPublic(PortalTraversalMath.position(portal.source(), portal.target(), main.getPosition()));
-                    camera.setRotationPublic(rotation.mul(new Quaternionf(main.rotation())).normalize());
-                } else if (portal.target().dimension().equals(minecraft.level.dimension())) {
-                    // A return direction armed ahead of the crossing looks back into the dimension the
-                    // player is still standing in, so the pose it will be seen from is the player's own.
-                    var main = minecraft.gameRenderer.getMainCamera();
-                    camera.setPositionPublic(main.getPosition());
-                    camera.setRotationPublic(new Quaternionf(main.rotation()));
-                }
-                radius = region.renderRadiusChunks();
-            }
-            var projection = new Matrix4f().perspective((float) Math.toRadians(120), 1, .05f, radius * 32f);
-            var model = new Matrix4f().rotation(new Quaternionf(camera.rotation()).conjugate());
-            var frustum = new Frustum(model, projection);
-            var position = camera.getPosition();
-            frustum.prepare(position.x, position.y, position.z);
-            target.bindWrite(true);
-            RenderSystem.disableScissor();
-            GL11.glDisable(GL11.GL_STENCIL_TEST);
-            target.clear(Minecraft.ON_OSX);
-            target.bindWrite(true);
-            world.renderTerrain(camera, frustum, model, projection, radius, false);
-            var frame = new SecondaryViewFrame(camera, target, 64, 64,
-                    projection, model, projection, frustum);
-            frame.diagnostics().setTerrainChunkRadius(radius);
-            var settings = portal.renderSettings();
-            var options = new SecondarySceneOptions(radius,
-                    settings.entityChunkRadius(), settings.blockEntityChunkRadius(), settings.renderTerrain(),
-                    settings.renderTranslucent(), settings.renderBlockEntities(), settings.renderEntities(), settings.renderParticles());
-            SecondaryTransition.captureStandby(
-                    new SecondarySceneFrame(portal.id(), world.level(), world,
-                            frame, context, minecraft.getTimer().getGameTimeDeltaPartialTick(true), target, () -> {}, options));
-        } finally {
-            PortalSecondaryRenderState.renderingSecondaryView = previous;
-            saved.restore();
-        }
     }
 
     public static void softReplaceViewCaches(ResourceLocation viewId) {
@@ -238,7 +150,6 @@ public final class PortalDirectStencilRenderer {
         portalMainViewProjectionByView.remove(viewId);
         portalVisibilityThisFrameByView.remove(viewId);
         portalFrameVisibilityStateByView.remove(viewId);
-        portalRenderedThisFrameByView.remove(viewId);
         invalidPortalStencilRefWarnings.remove(viewId);
         PortalRenderTargetBounds.clear(viewId);
         PORTAL_SKY_CAPTURE_MANAGER.removeCloudState(skyCaptureKey(viewId));
@@ -260,7 +171,6 @@ public final class PortalDirectStencilRenderer {
         double maxRenderDistance = SkyesightClientConfig.portalRenderDistanceBlocks();
 
         for (RegisteredPortalView view : SkyesightPortalApi.getAllPortals()) {
-            if (TraversalPortalClient.suppressArrivalPortal(view.id())) continue;
             PortalRenderSettings settings = view.renderSettings();
             if (settings == null || !settings.enabled() || !settings.rendersView() || !view.active()) {
                 continue;
@@ -345,7 +255,7 @@ public final class PortalDirectStencilRenderer {
         if (view == null || view.source() == null || camera == null) {
             return true;
         }
-        return TraversalPortalClient.sides(view).allows(
+        return PortalPairClient.sides(view).allows(
                 PortalTraversalMath.local(view.source(), camera.getPosition()).z);
     }
 
@@ -500,8 +410,8 @@ public final class PortalDirectStencilRenderer {
                 settings.enabled(),
                 settings.rendersView(),
                 settings.stencilRef(),
-                PlayerPerspectiveViews.radius(view.id(), settings.terrainChunkRadius()),
-                PlayerPerspectiveViews.radius(view.id(), settings.portalOwnedRenderRadiusChunks()),
+                PortalRegionClient.renderRadius(view.id(), settings.terrainChunkRadius()),
+                PortalRegionClient.renderRadius(view.id(), settings.portalOwnedRenderRadiusChunks()),
                 settings.sameDimPlayerLoadedReuseRadiusChunks(),
                 settings.reusePlayerLoadedChunksForSameDim(),
                 settings.entityChunkRadius(),
@@ -712,31 +622,6 @@ public final class PortalDirectStencilRenderer {
         return ENABLE_PORTAL_ENTITY_POOL_RENDERING;
     }
 
-    /** The transition is a primary presentation: draw its portals with the normal stencil passes. */
-    public static void renderPrimaryPresentation(SecondarySceneFrame scene) {
-        var minecraft = Minecraft.getInstance();
-        if (!RENDER_SECONDARY_PORTAL_COMPOSITE || minecraft.level == null
-                || !minecraft.level.dimension().equals(scene.level().dimension())) return;
-        var frame = scene.view();
-        var saved = SecondarySceneOutputState.capture();
-        try (var ignored = SkyesightSecondaryRenderContext.push(scene.output(), frame.camera(), minecraft.getMainRenderTarget())) {
-            scene.output().bindWrite(true);
-            RenderSystem.setProjectionMatrix(frame.projectionMatrix(), VertexSorting.DISTANCE_TO_ORIGIN);
-            RenderSystem.getModelViewStack().identity();
-            RenderSystem.applyModelViewMatrix();
-            var poses = new PoseStack();
-            poses.mulPose(frame.modelViewMatrix());
-            var event = new RenderLevelStageEvent(RenderLevelStageEvent.Stage.AFTER_LEVEL, minecraft.levelRenderer,
-                    poses, frame.modelViewMatrix(), frame.projectionMatrix(), minecraft.levelRenderer.getTicks(),
-                    minecraft.getTimer(), frame.camera(), frame.frustum());
-            // Deliberately call the same stages once, not the event bus or recursive scene rendering.
-            onPortalSkyAfterSkyStage(event);
-            onPortalStencilMaskWorldStage(event);
-            updateCrossDimPortalStorage(minecraft, frame.camera());
-            onPortalDirectLateStage(event);
-        } finally { saved.restore(); }
-    }
-
     public static void onRenderLevelStage(RenderLevelStageEvent event) {
         if (!RENDER_SECONDARY_PORTAL_COMPOSITE
                 || SkyesightSecondaryRenderContext.isActive()) {
@@ -882,8 +767,7 @@ public final class PortalDirectStencilRenderer {
     ) {
         if (minecraft.level != null
                 && targetDimension != null
-                && (!targetDimension.equals(minecraft.level.dimension())
-                    || TraversalPortalStandby.contains(viewId))) {
+                && !targetDimension.equals(minecraft.level.dimension())) {
             SkyesightVisualWorld visualWorld =
                     SkyesightVisualWorldManager.getOrCreate(viewId, targetDimension);
 
@@ -939,7 +823,6 @@ public final class PortalDirectStencilRenderer {
         portalMaskWroteThisFrameByView.clear();
         portalVisibilityThisFrameByView.clear();
         portalFrameVisibilityStateByView.clear();
-        portalRenderedThisFrameByView.clear();
         PortalRenderTargetBounds.beginFrame(event.getRenderTick());
         flushMainBuffersBeforeMaskIfEnabled(minecraft);
 
@@ -1026,7 +909,6 @@ public final class PortalDirectStencilRenderer {
                         mainViewProjection,
                         view.definition().id()
                 );
-                portalRenderedThisFrameByView.add(view.definition().id());
                 MainTerrainStateSnapshot mainTerrainAfterView =
                         SecondarySodiumTerrainPass.captureMainTerrainState(minecraft);
                 if (mainTerrainAfterView.mainRenderListsIdentity() != mainTerrainBeforePortalStage.mainRenderListsIdentity()
@@ -1162,8 +1044,7 @@ public final class PortalDirectStencilRenderer {
     ) {
         ResourceLocation behaviorViewId = regionId;
         RegisteredPortalView registeredView = behaviorViewId == null ? null : SkyesightPortalApi.getPortal(behaviorViewId.toString());
-        boolean crossDimView = registeredView != null && (registeredView.isCrossDimension()
-                || TraversalPortalStandby.contains(behaviorViewId));
+        boolean crossDimView = registeredView != null && registeredView.isCrossDimension();
         ResourceKey<Level> targetDimension = registeredView == null ? null : registeredView.target().dimension();
         Minecraft minecraft = Minecraft.getInstance();
         DirectMainState state = DirectMainState.capture(minecraft);

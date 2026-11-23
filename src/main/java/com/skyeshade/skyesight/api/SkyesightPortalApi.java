@@ -1,8 +1,7 @@
 package com.skyeshade.skyesight.api;
 
-import com.skyeshade.skyesight.network.SkyesightTraversalPayload;
-import com.skyeshade.skyesight.portal.PortalCollisionMath;
-import com.skyeshade.skyesight.server.portal.TraversalPortalManager;
+import com.skyeshade.skyesight.network.SkyesightPortalPairPayload;
+import com.skyeshade.skyesight.server.portal.PortalPairManager;
 import com.skyeshade.skyesight.Skyesight;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -22,12 +21,12 @@ public final class SkyesightPortalApi {
     public static void remove(MinecraftServer server, UUID id) { removePortalPair(server, id); }
     public static PortalDefinition get(MinecraftServer server, UUID id) {
         if (!server.isSameThread()) throw new IllegalStateException("Portal lookup requires the server thread");
-        return TraversalPortalManager.definition(id);
+        return PortalPairManager.definition(id);
     }
     /**
      * Register or replace one authoritative, session-scoped pair on the server thread.
      * Persist the identity/endpoints/settings in the caller's saved data and re-register on load.
-     * Direction IDs are stable across updates. Existing client-only overloads remain visual-only.
+     * Direction IDs are stable across updates.
      */
     public static void registerPortalPair(MinecraftServer server, UUID pairId,
                                           PortalEndpoint a, PortalEndpoint b, PortalPairSettings settings) {
@@ -36,11 +35,7 @@ public final class SkyesightPortalApi {
         Objects.requireNonNull(settings);
         if (server.getLevel(a.dimension()) == null || server.getLevel(b.dimension()) == null)
             throw new IllegalArgumentException("Missing portal dimension");
-        if (settings.behavior() == PortalBehavior.TRAVERSABLE
-                && (!PortalCollisionMath.supported(a)
-                || !PortalCollisionMath.supported(b)))
-            throw new IllegalArgumentException("Gameplay collision currently requires upright cardinal endpoints");
-        TraversalPortalManager.registerPair(server, pairId, a, b, settings);
+        PortalPairManager.registerPair(server, pairId, a, b, settings);
     }
 
     public static void registerPortalPair(MinecraftServer server, UUID pairId,
@@ -50,11 +45,11 @@ public final class SkyesightPortalApi {
 
     public static void removePortalPair(MinecraftServer server, UUID pairId) {
         if (!server.isSameThread()) throw new IllegalStateException("Portal removal requires the server thread");
-        TraversalPortalManager.removePair(server, pairId);
+        PortalPairManager.removePair(server, pairId);
     }
 
     public static ResourceLocation portalDirectionId(UUID pairId, boolean fromA) {
-        return ResourceLocation.parse(SkyesightTraversalPayload.portalId(pairId, fromA));
+        return ResourceLocation.parse(SkyesightPortalPairPayload.portalId(pairId, fromA));
     }
 
     private SkyesightPortalApi() {

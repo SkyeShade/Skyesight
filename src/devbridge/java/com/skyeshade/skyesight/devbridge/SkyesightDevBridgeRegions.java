@@ -7,7 +7,6 @@ import com.skyeshade.mcdevbridge.api.ActionException;
 import com.skyeshade.mcdevbridge.api.DevBridgeAction;
 import com.skyeshade.mcdevbridge.api.MinecraftDevBridgeApi;
 import com.skyeshade.skyesight.Skyesight;
-import com.skyeshade.skyesight.api.PortalBehavior;
 import com.skyeshade.skyesight.api.PortalRegionDefinition;
 import com.skyeshade.skyesight.api.PortalRegionFrame;
 import com.skyeshade.skyesight.api.PortalRegionShape;
@@ -49,9 +48,8 @@ final class SkyesightDevBridgeRegions {
     }
 
     /**
-     * A finite traversal portal pair, for regressing finite-portal behaviour alongside the region work.
-     * Equivalent to what the traversal debug stick builds, but from explicit coordinates so a run does not
-     * depend on simulating two item uses at exactly the right blocks.
+     * A finite portal pair from explicit coordinates, for regressing finite-portal rendering alongside the
+     * region work without simulating item uses at exactly the right blocks.
      */
     private static JsonElement definePair(JsonObject params) {
         var server = ServerLifecycleHooks.getCurrentServer();
@@ -66,7 +64,7 @@ final class SkyesightDevBridgeRegions {
         }
         var a = endpoint(params, "a", server);
         var b = endpoint(params, "b", server);
-        com.skyeshade.skyesight.server.portal.TraversalPortalManager.registerPair(server, owner, a, b);
+        com.skyeshade.skyesight.server.portal.PortalPairManager.registerPair(server, owner, a, b);
         var out = new JsonObject();
         out.addProperty("pair", owner.toString());
         out.addProperty("aDimension", a.dimension().location().toString());
@@ -167,7 +165,6 @@ final class SkyesightDevBridgeRegions {
         }
 
         PortalSidedness sidedness = PortalSidedness.valueOf(string(params, "sidedness", "BACK_ONLY"));
-        boolean traversable = !params.has("traversable") || params.get("traversable").getAsBoolean();
         boolean bidirectional = !params.has("bidirectional") || params.get("bidirectional").getAsBoolean();
         int renderRadius = Math.max(integer(params, "renderRadiusChunks", 8), window.minimumChunkRadius());
         int entityRadius = Math.min(integer(params, "entityRadiusChunks", 4), renderRadius);
@@ -176,8 +173,7 @@ final class SkyesightDevBridgeRegions {
         PortalRegionDefinition definition;
         try {
             definition = new PortalRegionDefinition(id, source, destination, shape, sidedness, bidirectional,
-                    number(params, "activationDistance", 64), renderRadius, entityRadius, simulationRadius,
-                    traversable ? PortalBehavior.TRAVERSABLE : PortalBehavior.VISUAL_ONLY, window);
+                    number(params, "activationDistance", 64), renderRadius, entityRadius, simulationRadius, window);
         } catch (IllegalArgumentException e) {
             throw new ActionException("bad_request", e.getMessage());
         }
@@ -195,7 +191,6 @@ final class SkyesightDevBridgeRegions {
         out.addProperty("stripGap", stripGap);
         out.addProperty("spanU", span);
         out.addProperty("halfV", halfV);
-        out.addProperty("behavior", definition.behavior().name());
         out.addProperty("sidedness", sidedness.name());
         out.addProperty("bidirectional", bidirectional);
         out.addProperty("visibleSize", visibleSize);

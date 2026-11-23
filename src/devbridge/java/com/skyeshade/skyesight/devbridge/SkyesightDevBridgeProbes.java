@@ -16,9 +16,8 @@ import net.minecraft.world.level.chunk.EmptyLevelChunk;
 /**
  * Dev-only read of the client's secondary (through-portal) world.
  * <p>
- * Client-side collision prediction and portal rendering both read the secondary visual level rather than the
- * server level, so when the two disagree the player is held up by terrain that only the client believes in.
- * There is no other way to observe that level from outside the game, which is why this probe exists.
+ * Portal rendering reads the secondary visual level rather than the server level, and there is no other way
+ * to observe that level from outside the game, which is why this probe exists.
  */
 final class SkyesightDevBridgeProbes {
     private SkyesightDevBridgeProbes() {
@@ -28,55 +27,6 @@ final class SkyesightDevBridgeProbes {
         MinecraftDevBridgeApi.registerAction(
                 ResourceLocation.fromNamespaceAndPath(Skyesight.MODID, "secondary_block"),
                 DevBridgeAction.sync((ctx, params) -> read(params)));
-        MinecraftDevBridgeApi.registerAction(
-                ResourceLocation.fromNamespaceAndPath(Skyesight.MODID, "portal_pick"),
-                DevBridgeAction.sync((ctx, params) -> pick()));
-    }
-
-    /**
-     * What Skyesight's one-hop portal raycast is currently pointing at.
-     * <p>
-     * {@code mc.hitResult} is deliberately forced to a miss while a portal pick is active, so the bridge's
-     * built-in {@code target} action cannot see through-portal aim. This exposes the real pick instead.
-     */
-    private static JsonElement pick() {
-        var out = new JsonObject();
-        var ray = com.skyeshade.skyesight.client.portal.PortalInteractionClient.pick();
-        if (ray == null) {
-            out.addProperty("picked", false);
-            return out;
-        }
-        out.addProperty("picked", true);
-        out.addProperty("end", ray.end().name());
-        out.addProperty("dimension", ray.dimension().location().toString());
-        out.addProperty("distance", ray.distance());
-        out.addProperty("hops", ray.chain().size());
-        if (!ray.chain().isEmpty()) {
-            var step = ray.chain().getFirst();
-            out.addProperty("portal", step.portal().toString());
-            out.addProperty("sourceDimension", step.source().location().toString());
-            out.addProperty("targetDimension", step.target().location().toString());
-            var i = new JsonObject();
-            i.addProperty("x", step.intersection().x);
-            i.addProperty("y", step.intersection().y);
-            i.addProperty("z", step.intersection().z);
-            out.add("intersection", i);
-        }
-        var hit = ray.hit();
-        if (hit instanceof net.minecraft.world.phys.BlockHitResult block) {
-            out.addProperty("hitType", "block");
-            out.addProperty("blockPos", block.getBlockPos().toShortString());
-            out.addProperty("face", block.getDirection().getName());
-            out.addProperty("inside", block.isInside());
-            var adjacent = block.getBlockPos().relative(block.getDirection());
-            out.addProperty("adjacentCell", adjacent.toShortString());
-        } else if (hit instanceof net.minecraft.world.phys.EntityHitResult entity) {
-            out.addProperty("hitType", "entity");
-            out.addProperty("entity", entity.getEntity().getType().toString());
-        } else {
-            out.addProperty("hitType", hit == null ? "none" : hit.getType().name());
-        }
-        return out;
     }
 
     private static boolean sourceIsPlayerLevel(ResourceLocation view) {

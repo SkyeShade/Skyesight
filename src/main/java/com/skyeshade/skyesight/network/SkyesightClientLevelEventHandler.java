@@ -1,19 +1,15 @@
 package com.skyeshade.skyesight.network;
 
-import com.skyeshade.skyesight.client.transition.TraversalPortalClient;
 import com.skyeshade.skyesight.client.world.*;
-import com.skyeshade.skyesight.portal.PortalTraversalMath;
 import com.skyeshade.skyesight.remote.SkyesightRemoteViewRegistry;
 import com.skyeshade.skyesight.Skyesight;
 import net.minecraft.client.Minecraft;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions;
 
 import java.util.LinkedHashSet;
 
@@ -50,18 +46,6 @@ public final class SkyesightClientLevelEventHandler {
         }
         if (!main) try (var ignored = SecondaryParticleCapture.push(world.level(), world.particles())) {
             world.level().addDestroyBlockEffect(payload.pos(), state);
-        }
-        if (payload.vanillaDelivered()) return; // Physical vanilla event already supplied the sound.
-        // Only audible gameplay portals route sound; ordinary camera feeds remain silent.
-        var link = TraversalPortalClient.interactionLinks(mc.level.dimension()).stream()
-                .filter(l -> l.id().equals(payload.viewId())).findFirst().orElse(null);
-        if (link == null) return;
-        var soundPos = PortalTraversalMath.position(link.target(), link.source(), Vec3.atCenterOf(payload.pos()));
-        if (soundPos.distanceToSqr(mc.player.position()) > 64) return;
-        if (!state.isAir() && !IClientBlockExtensions.of(state).playBreakSound(state, world.level(), payload.pos())) {
-            var sound = state.getSoundType(world.level(), payload.pos(), null);
-            mc.level.playLocalSound(soundPos.x, soundPos.y, soundPos.z, sound.getBreakSound(), SoundSource.BLOCKS,
-                    (sound.getVolume() + 1) / 2, sound.getPitch() * .8f, false);
         }
     }
 }

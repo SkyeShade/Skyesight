@@ -1,7 +1,5 @@
 package com.skyeshade.skyesight.network;
 
-import com.skyeshade.skyesight.client.render.PlayerPerspectiveViews;
-import com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester;
 import com.skyeshade.skyesight.client.world.SkyesightVisualWorld;
 import com.skyeshade.skyesight.client.world.SkyesightVisualWorldManager;
 import com.skyeshade.skyesight.remote.SkyesightRemoteViewRegistry;
@@ -18,8 +16,6 @@ public final class SkyesightClientEntityHandler {
             return;
         }
 
-        if (PlayerPerspectiveViews.contains(payload.viewId())
-                && !SkyesightClientChunkRequester.hasDemand(payload.viewId())) return;
         SkyesightVisualWorld world =
                 SkyesightVisualWorldManager.getIfCurrent(payload.viewId(), payload.dimension());
 

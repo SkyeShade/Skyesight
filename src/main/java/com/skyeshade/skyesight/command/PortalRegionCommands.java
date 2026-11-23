@@ -13,7 +13,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
-/** Operator-only fixture. Creates no terrain or entities; traversal is explicitly opt-in. */
+/** Operator-only fixture. Creates no terrain or entities. */
 @EventBusSubscriber(modid=Skyesight.MODID)
 public final class PortalRegionCommands {
     private static final ResourceLocation ID=ResourceLocation.parse("skyesight:debug_region");
@@ -26,20 +26,17 @@ public final class PortalRegionCommands {
                 .then(Commands.literal("remove").executes(c->{SkyesightPortalRegionApi.remove(c.getSource().getServer(),ID);return 1;}))
                 .then(Commands.literal("configure")
                         .then(Commands.argument("visibleSize",IntegerArgumentType.integer(32,2016))
-                                .then(Commands.argument("warmMargin",IntegerArgumentType.integer(16,1008))
-                                        .then(Commands.argument("traversable",com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c->{
+                                .then(Commands.argument("warmMargin",IntegerArgumentType.integer(16,1008)).executes(c->{
                                             var server=c.getSource().getServer();
                                             var d=SkyesightPortalRegionApi.get(server,ID).orElse(null);
                                             if(d==null){c.getSource().sendFailure(Component.literal("Create a debug region first"));return 0;}
                                             int margin=IntegerArgumentType.getInteger(c,"warmMargin");
                                             var windows=new PortalRegionWindowSettings(IntegerArgumentType.getInteger(c,"visibleSize"),margin,Math.min(16,margin-16),8);
-
-                                            var behavior=com.mojang.brigadier.arguments.BoolArgumentType.getBool(c,"traversable")?PortalBehavior.TRAVERSABLE:PortalBehavior.VISUAL_ONLY;
                                             SkyesightPortalRegionApi.update(server,new PortalRegionDefinition(d.id(),d.source(),d.destination(),d.shape(),d.sidedness(),
                                                     d.bidirectional(),d.activationDistance(),Math.max(d.renderRadiusChunks(),windows.minimumChunkRadius()),d.entityRadiusChunks(),
-                                                    d.simulationRadiusChunks(),behavior,windows));
-                                            c.getSource().sendSuccess(()->Component.literal("Region window="+windows+" behavior="+behavior),false);return 1;
-                                        })))))
+                                                    d.simulationRadiusChunks(),windows));
+                                            c.getSource().sendSuccess(()->Component.literal("Region window="+windows),false);return 1;
+                                        }))))
                 .then(Commands.literal("horizontal")
                         .then(Commands.argument("length",IntegerArgumentType.integer(16,20000))
                                 .then(Commands.argument("destination",DimensionArgument.dimension())
@@ -56,7 +53,7 @@ public final class PortalRegionCommands {
                                                     PortalRegionShape.rectangle(-length/2,-24,(length+1)/2,24),PortalSidedness.BACK_ONLY,
                                                     true,64,8,4));
                                             source.sendSuccess(()->Component.literal("Horizontal region: "+length+" x 48, source Y="+origin.y
-                                                    +", visible aperture 128 x 128; use configure to enable traversal."),false); return 1;
+                                                    +", visible aperture 128 x 128."),false); return 1;
                                         }))))));
     }
 }

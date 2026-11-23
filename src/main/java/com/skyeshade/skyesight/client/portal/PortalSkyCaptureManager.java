@@ -12,7 +12,6 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import com.skyeshade.skyesight.client.compat.iris.SkyesightIrisCompat;
 import com.skyeshade.skyesight.client.render.fog.SkyesightFogRenderer;
-import com.skyeshade.skyesight.client.render.PlayerPerspectiveViews;
 import com.skyeshade.skyesight.client.render.PortalCloudTerrainFrameDiagnostics;
 import com.skyeshade.skyesight.client.render.SecondarySceneEnvironmentRenderer;
 import com.skyeshade.skyesight.client.render.SkyesightIsolatedCloudRenderer;
@@ -265,8 +264,7 @@ public final class PortalSkyCaptureManager {
             boolean originalBelowHorizon = originalCameraY - horizon < 0.0D;
             boolean cameraYAdjusted = false;
             double effectiveCameraY = originalCameraY;
-            if (FORCE_SKY_CAMERA_ABOVE_HORIZON && originalBelowHorizon
-                    && !PlayerPerspectiveViews.contains(diagnosticViewId)) {
+            if (FORCE_SKY_CAMERA_ABOVE_HORIZON && originalBelowHorizon) {
                 effectiveCameraY = SecondarySceneEnvironmentRenderer.skyPosition(level, truePortalCameraPosition).y;
                 ((CameraInvoker) camera).skyesight$setPosition(new Vec3(
                         truePortalCameraPosition.x(),

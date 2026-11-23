@@ -10,14 +10,14 @@ import java.util.Objects;
 public record PortalRegionDefinition(ResourceLocation id, PortalRegionFrame source, PortalRegionFrame destination,
         PortalRegionShape shape, PortalSidedness sidedness, boolean bidirectional,
         double activationDistance, int renderRadiusChunks, int entityRadiusChunks, int simulationRadiusChunks,
-        PortalBehavior behavior, PortalRegionWindowSettings windowSettings) {
+        PortalRegionWindowSettings windowSettings) {
     /** At most 66,049 target chunks per local view; bounds queues and client storage, not total region size. */
     public static final int MAX_RENDER_RADIUS = 128;
     public PortalRegionDefinition(ResourceLocation id, PortalRegionFrame source, PortalRegionFrame destination,
             PortalRegionShape shape, PortalSidedness sidedness, boolean bidirectional,
             double activationDistance, int renderRadiusChunks, int entityRadiusChunks, int simulationRadiusChunks) {
         this(id,source,destination,shape,sidedness,bidirectional,activationDistance,renderRadiusChunks,entityRadiusChunks,
-                simulationRadiusChunks,PortalBehavior.VISUAL_ONLY,PortalRegionWindowSettings.DEFAULT);
+                simulationRadiusChunks,PortalRegionWindowSettings.DEFAULT);
     }
     public PortalRegionDefinition(ResourceLocation id, PortalRegionFrame source, PortalRegionFrame destination,
             PortalRegionShape shape, PortalSidedness sidedness, boolean bidirectional,
@@ -27,7 +27,7 @@ public record PortalRegionDefinition(ResourceLocation id, PortalRegionFrame sour
     public PortalRegionDefinition {
         Objects.requireNonNull(id); Objects.requireNonNull(source); Objects.requireNonNull(destination);
         Objects.requireNonNull(shape); Objects.requireNonNull(sidedness);
-        Objects.requireNonNull(behavior); Objects.requireNonNull(windowSettings);
+        Objects.requireNonNull(windowSettings);
         if (!Double.isFinite(activationDistance) || activationDistance <= 0
                 || renderRadiusChunks < 1 || renderRadiusChunks > MAX_RENDER_RADIUS || entityRadiusChunks < 0
                 || entityRadiusChunks > renderRadiusChunks || simulationRadiusChunks < 0
@@ -42,27 +42,16 @@ public record PortalRegionDefinition(ResourceLocation id, PortalRegionFrame sour
     public Vec3 inversePosition(Vec3 p) {
         return source.origin().add(PortalTraversalMath.rotate(p.subtract(destination.origin()),mappingRotation().conjugate()));
     }
-    /** Intersection query, independent of aperture size and upright player dimensions. Null means no crossing. */
-    public Vec3 crossing(Vec3 previous, Vec3 current) {
-        var a = source.local(previous); var b = source.local(current);
-        if (Math.abs(a.z) < 1e-8 || a.z*b.z > 0 || !sidedness.allows(a.z)) return null;
-        var hit = a.lerp(b,a.z/(a.z-b.z));
-        return shape.contains(hit.x,hit.y) ? source.world(hit.x,hit.y,0) : null;
-    }
     /** Source UV -> destination UV is (-U,V), due to the canonical half-turn. */
     public PortalRegionDefinition reversed() {
         var reversedShape = new PortalRegionShape(shape.strips().stream()
                 .map(s -> new PortalRegionShape.Strip(-s.maxU(),s.minV(),-s.minU(),s.maxV())).toList());
         return new PortalRegionDefinition(id,destination,source,reversedShape,sidedness,bidirectional,
-                activationDistance,renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,behavior,windowSettings);
-    }
-    public PortalRegionDefinition withBehavior(PortalBehavior value) {
-        return new PortalRegionDefinition(id,source,destination,shape,sidedness,bidirectional,activationDistance,
-                renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,value,windowSettings);
+                activationDistance,renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,windowSettings);
     }
     public PortalRegionDefinition withWindowSettings(PortalRegionWindowSettings value) {
         return new PortalRegionDefinition(id,source,destination,shape,sidedness,bidirectional,activationDistance,
-                renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,behavior,value);
+                renderRadiusChunks,entityRadiusChunks,simulationRadiusChunks,value);
     }
     public boolean containsWorld(Vec3 point) { var p=source.local(point);return shape.contains(p.x,p.y); }
     private static int projectedRadius(PortalRegionFrame frame,PortalRegionWindowSettings settings) {

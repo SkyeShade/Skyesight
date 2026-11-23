@@ -4,7 +4,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.skyeshade.skyesight.api.*;
 import com.skyeshade.skyesight.client.render.remote.PortalNetworkStreaming;
-import com.skyeshade.skyesight.client.transition.TraversalPortalClient;
+import com.skyeshade.skyesight.client.portal.PortalPairClient;
+import com.skyeshade.skyesight.client.portal.PortalRegionClient;
 import com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester;
 import com.skyeshade.skyesight.client.world.SkyesightVisualWorldManager;
 import com.skyeshade.skyesight.portal.PortalTraversalMath;
@@ -72,7 +73,7 @@ public final class RecursivePortalRenderer {
                 .filter(p -> !isPairedExit(entered,p.id()))
                 .filter(p -> p.source().dimension().equals(parent.level().dimension()))
                 .filter(p -> p.source().center().distanceToSqr(camera.getPosition()) <= distance*distance)
-                .filter(p -> TraversalPortalClient.sides(p).allows(PortalTraversalMath.local(p.source(),camera.getPosition()).z))
+                .filter(p -> PortalPairClient.sides(p).allows(PortalTraversalMath.local(p.source(),camera.getPosition()).z))
                 .sorted(Comparator.comparing(p -> p.id().toString())).toList();
         try {
             for (var portal : candidates) {
@@ -98,7 +99,7 @@ public final class RecursivePortalRenderer {
         var settings = portal.renderSettings();
         // This backend is shared with root draws. Changing its radius per recursion level
         // makes Sodium rebuild its section manager every frame (including compiled terrain).
-        int radius = PlayerPerspectiveViews.radius(portal.id(), settings.terrainChunkRadius());
+        int radius = PortalRegionClient.renderRadius(portal.id(), settings.terrainChunkRadius());
         var block = BlockPos.containing(p);
         if (!PortalNetworkStreaming.ensure(mc,portal.id(),portal.target().dimension())) return;
         SkyesightClientChunkRequester.requestChunksFor(

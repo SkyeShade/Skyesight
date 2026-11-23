@@ -10,7 +10,6 @@ import java.util.ArrayList;
  */
 final class PortalPairWire {
     static void write(RegistryFriendlyByteBuf b, PortalPairSettings s) {
-        b.writeEnum(s.behavior());
         shape(b, s.apertureA());
         shape(b, s.apertureB());
         render(b, s.renderA());
@@ -23,7 +22,7 @@ final class PortalPairWire {
     }
 
     static PortalPairSettings read(RegistryFriendlyByteBuf b) {
-        return new PortalPairSettings(b.readEnum(PortalBehavior.class), shape(b), shape(b), render(b), render(b), b.readBoolean(), b.readUtf(256),
+        return new PortalPairSettings(shape(b), shape(b), render(b), render(b), b.readBoolean(), b.readUtf(256),
                 b.readEnum(PortalSidedness.class), b.readEnum(PortalSidedness.class), b.readEnum(PortalDirectionality.class));
     }
 

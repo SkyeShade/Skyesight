@@ -2,7 +2,7 @@ package com.skyeshade.skyesight.server;
 
 import com.skyeshade.skyesight.api.SkyesightPortalRegistry;
 import com.skyeshade.skyesight.remote.SkyesightRemoteViewRegistration;
-import com.skyeshade.skyesight.server.portal.TraversalPortalManager;
+import com.skyeshade.skyesight.server.portal.PortalPairManager;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -138,12 +138,12 @@ public final class SkyesightServerRemoteViewRegistry {
                 REGISTRATIONS.remove(player.getUUID());
         return removed == null ? List.of() : List.copyOf(removed.values());
     }
-    public static synchronized Collection<SkyesightRemoteViewRegistration> removeNonTraversalViews(ServerPlayer player) {
+    public static synchronized Collection<SkyesightRemoteViewRegistration> removeNonPortalViews(ServerPlayer player) {
         var views = REGISTRATIONS.get(player.getUUID());
         if (views == null) return List.of();
         var removed = new ArrayList<SkyesightRemoteViewRegistration>();
         views.values().removeIf(view -> {
-            if (TraversalPortalManager.ownsView(view.viewId())) return false;
+            if (PortalPairManager.ownsView(view.viewId())) return false;
             removed.add(view); return true;
         });
         if (views.isEmpty()) REGISTRATIONS.remove(player.getUUID());

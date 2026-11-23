@@ -9,8 +9,6 @@ import com.skyeshade.skyesight.client.portal.CrossDimPortalViewUpdater;
 import com.skyeshade.skyesight.client.portal.PortalDirectStencilRenderer;
 import com.skyeshade.skyesight.client.render.PortalSecondaryWorldRenderer;
 import com.skyeshade.skyesight.client.render.remote.PortalNetworkStreaming;
-import com.skyeshade.skyesight.client.transition.SecondaryTransition;
-import com.skyeshade.skyesight.client.transition.TraversalPortalStandby;
 import com.skyeshade.skyesight.client.world.SecondaryParticleViews;
 import com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester;
 import com.skyeshade.skyesight.client.world.SkyesightPortalEntityPool;
@@ -103,8 +101,6 @@ public final class PortalViewCacheInvalidator {
             return;
         }
         PortalNetworkStreaming.retire(viewId);
-        TraversalPortalStandby.remove(viewId.toString());
-        SecondaryTransition.invalidate(viewId);
         PortalDirectStencilRenderer.invalidateViewCaches(viewId);
         PortalSecondaryWorldRenderer.invalidateViewCaches(viewId);
         SkyesightVisualWorldManager.close(viewId);

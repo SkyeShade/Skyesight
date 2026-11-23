@@ -49,7 +49,7 @@ public final class PortalRemoteChunkController {
         // resent every chunk at a center change alongside the standby network stream.
         if (PortalNetworkStreaming.ensure(minecraft, regionId, targetDimension)) {
             SkyesightClientChunkRequester.requestChunksFor(regionId, targetDimension, center,
-                    com.skyeshade.skyesight.client.render.PlayerPerspectiveViews.radius(regionId, radius));
+                    com.skyeshade.skyesight.client.portal.PortalRegionClient.renderRadius(regionId, radius));
         }
     }
     public static void sendSecondaryWatchChunksToLocalClient(

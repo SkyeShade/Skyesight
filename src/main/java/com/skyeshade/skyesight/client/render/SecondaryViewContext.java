@@ -1,7 +1,6 @@
 package com.skyeshade.skyesight.client.render;
 
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.skyeshade.skyesight.client.transition.SecondaryTransition;
 import com.skyeshade.skyesight.client.view.SkyesightMutableCamera;
 import com.skyeshade.skyesight.PortalFirstUseTimeline;
 import com.skyeshade.skyesight.Skyesight;
@@ -438,7 +437,6 @@ public final class SecondaryViewContext {
     }
 
     public void close() {
-        if (SecondaryTransition.deferClose(this, this::close)) return;
         this.clouds.close();
         if (this.renderTarget != null) {
             this.renderTarget.destroyBuffers();

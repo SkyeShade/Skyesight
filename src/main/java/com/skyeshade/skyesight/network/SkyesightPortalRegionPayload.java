@@ -23,7 +23,7 @@ public record SkyesightPortalRegionPayload(ResourceLocation id, long revision, P
                 for(var s:d.shape().strips()) { b.writeInt(s.minU()); b.writeInt(s.minV()); b.writeInt(s.maxU()); b.writeInt(s.maxV()); }
                 b.writeEnum(d.sidedness()); b.writeBoolean(d.bidirectional()); b.writeDouble(d.activationDistance());
                 b.writeVarInt(d.renderRadiusChunks()); b.writeVarInt(d.entityRadiusChunks()); b.writeVarInt(d.simulationRadiusChunks());
-                b.writeEnum(d.behavior()); var w=d.windowSettings();
+                var w=d.windowSettings();
                 b.writeVarInt(w.visibleSize());b.writeVarInt(w.warmMargin());b.writeVarInt(w.lookAhead());b.writeVarInt(w.hysteresis());
             }, b -> {
                 var id=b.readResourceLocation(); long revision=b.readVarLong();
@@ -34,7 +34,7 @@ public record SkyesightPortalRegionPayload(ResourceLocation id, long revision, P
                 for(int i=0;i<count;i++) strips.add(new PortalRegionShape.Strip(b.readInt(),b.readInt(),b.readInt(),b.readInt()));
                 return new SkyesightPortalRegionPayload(id,revision,new PortalRegionDefinition(id,source,destination,
                         new PortalRegionShape(strips),b.readEnum(PortalSidedness.class),b.readBoolean(),b.readDouble(),b.readVarInt(),b.readVarInt(),b.readVarInt(),
-                        b.readEnum(PortalBehavior.class),new PortalRegionWindowSettings(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt())));
+                        new PortalRegionWindowSettings(b.readVarInt(),b.readVarInt(),b.readVarInt(),b.readVarInt())));
             });
     private static void writeFrame(RegistryFriendlyByteBuf b, PortalRegionFrame f) {
         b.writeResourceLocation(f.dimension().location()); b.writeDouble(f.origin().x); b.writeDouble(f.origin().y);

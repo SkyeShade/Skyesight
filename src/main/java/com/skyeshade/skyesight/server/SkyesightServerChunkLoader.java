@@ -4,7 +4,7 @@ import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.api.PortalRegionDefinition;
 import com.skyeshade.skyesight.network.SkyesightChunkRequestPayload;
 import com.skyeshade.skyesight.server.portal.PortalRegionManager;
-import com.skyeshade.skyesight.server.portal.TraversalPortalManager;
+import com.skyeshade.skyesight.server.portal.PortalPairManager;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -93,14 +93,6 @@ public final class SkyesightServerChunkLoader {
         v.deliveryOrder.addAll(v.pending.keySet());
         if (generation != 0)
             SkyesightServerViewTracker.updateWatch(player, id, generation, level.dimension(), x, z, radius, v.delivered);
-    }
-
-    /**
-     * Short server-owned approach lease; no packets or simulation, and no blocking getChunkAt.
-     */
-    public static void approach(ServerPlayer player, ResourceLocation id, ServerLevel level, net.minecraft.core.BlockPos pos) {
-        updateLoadedView(player, ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "/approach"),
-                level, pos.getX() >> 4, pos.getZ() >> 4, 1);
     }
 
     public static void request(ServerPlayer player, ServerLevel level, SkyesightChunkRequestPayload r) {
@@ -241,14 +233,11 @@ public final class SkyesightServerChunkLoader {
         var key = new ViewKey(player.getUUID(), id);
         var v = VIEWS.remove(key);
         if (v != null) retire(key, v);
-        var approach = new ViewKey(player.getUUID(), ResourceLocation.fromNamespaceAndPath(id.getNamespace(), id.getPath() + "/approach"));
-        var warming = VIEWS.remove(approach);
-        if (warming != null) retire(approach, warming);
     }
 
     public static void removeView(MinecraftServer server, ResourceLocation id) {
         VIEWS.entrySet().removeIf(e -> {
-            if (!e.getKey().view.equals(id) && !e.getKey().view.toString().equals(id + "/approach")) return false;
+            if (!e.getKey().view.equals(id)) return false;
             retire(e.getKey(), e.getValue());
             return true;
         });
@@ -279,9 +268,9 @@ public final class SkyesightServerChunkLoader {
         budgetTick = Integer.MIN_VALUE;
     }
 
-    public static void expireTraversalStandby(MinecraftServer server) {
-        var expired = VIEWS.entrySet().stream().filter(e -> (e.getValue().generation == 0 || TraversalPortalManager.ownsView(e.getKey().view)
-                        || PortalRegionManager.forView(e.getKey().view) != null) && server.getTickCount() - e.getValue().lastRequestTick > 100)
+    /** Pair and region views live as long as the client keeps requesting them. */
+    public static void expireIdleViews(MinecraftServer server) {
+        var expired = VIEWS.entrySet().stream().filter(e -> (e.getValue().generation == 0 || PortalPairManager.ownsView(e.getKey().view)) && server.getTickCount() - e.getValue().lastRequestTick > 100)
                 .map(Map.Entry::getKey).toList();
         for (var key : expired) {
             var player = server.getPlayerList().getPlayer(key.player);

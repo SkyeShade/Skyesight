@@ -7,7 +7,6 @@ import com.skyeshade.skyesight.client.portal.PortalDirectStencilRenderer;
 import com.skyeshade.skyesight.client.render.SecondarySodiumTerrainPass;
 import com.skyeshade.skyesight.client.render.state.PortalRemoteChunkRuntimeState;
 import com.skyeshade.skyesight.client.render.state.PortalSecondaryRenderState;
-import com.skyeshade.skyesight.client.transition.TraversalPortalStandby;
 import com.skyeshade.skyesight.client.view.SkyesightClientApi;
 import com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester;
 import com.skyeshade.skyesight.client.world.SkyesightPortalEntityPool;
@@ -16,7 +15,6 @@ import com.skyeshade.skyesight.Skyesight;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -24,8 +22,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
-import java.util.ArrayList;
-import java.util.Set;
 
 @EventBusSubscriber(
         modid = Skyesight.MODID,
@@ -80,10 +76,7 @@ public final class SkyesightClientCleanupEvents {
     }
 
     public static void invalidateLevelBoundCaches(String reason) {
-        var retained = reason != null && reason.startsWith("client_level_changed")
-                ? TraversalPortalStandby.retained()
-                : Set.<ResourceLocation>of();
-        int viewContexts = PortalDirectStencilRenderer.invalidateLevelBoundCaches(reason, retained);
+        int viewContexts = PortalDirectStencilRenderer.invalidateLevelBoundCaches(reason);
         int visualWorlds = SkyesightVisualWorldManager.count();
 
         PortalSecondaryRenderState.SECONDARY_VIEW.close();
@@ -101,25 +94,18 @@ public final class SkyesightClientCleanupEvents {
         PortalSecondaryRenderState.remoteClientCacheExpandedRadius = -1;
         PortalRemoteChunkRuntimeState.reset();
 
-        SkyesightClientChunkRequester.resetExcept(retained);
+        SkyesightClientChunkRequester.reset();
         CrossDimPortalTerrainWarmup.clear();
         SkyesightPortalChunkStorage.clear();
-        if (retained.isEmpty()) {
-            SkyesightVisualWorldManager.closeAll();
-            SkyesightPortalEntityPool.clearAll();
-        } else {
-            var retire = new ArrayList<ResourceLocation>();
-            SkyesightVisualWorldManager.forEachWorld((id, world) -> { if (!retained.contains(id)) retire.add(id); });
-            retire.forEach(SkyesightVisualWorldManager::close);
-        }
+        SkyesightVisualWorldManager.closeAll();
+        SkyesightPortalEntityPool.clearAll();
         SecondarySodiumTerrainPass.clearRendererPool();
 
         Skyesight.LOGGER.info(
-                "[Skyesight] CLIENT_LEVEL_CHANGED_INVALIDATE: reason={} viewContextsCleared={} visualWorldsCleared={} retainedVisualWorlds={} packetChunkCacheCleared=yes portalRegistryEntriesPreserved={}",
+                "[Skyesight] CLIENT_LEVEL_CHANGED_INVALIDATE: reason={} viewContextsCleared={} visualWorldsCleared={} packetChunkCacheCleared=yes portalRegistryEntriesPreserved={}",
                 reason == null || reason.isBlank() ? "-" : reason,
                 viewContexts,
-                visualWorlds - SkyesightVisualWorldManager.count(),
-                SkyesightVisualWorldManager.count(),
+                visualWorlds,
                 SkyesightPortalApi.getAllPortals().size()
         );
     }

@@ -24,7 +24,6 @@ public record PortalDefinition(UUID id, PortalEndpoint endpointA, PortalEndpoint
         private Builder(UUID id) { this.id = Objects.requireNonNull(id); }
         public Builder endpointA(PortalEndpoint endpoint) { a = copy(endpoint); return this; }
         public Builder endpointB(PortalEndpoint endpoint) { b = copy(endpoint); return this; }
-        public Builder behavior(PortalBehavior behavior) { settings = settings.withBehavior(behavior); return this; }
         public Builder sides(PortalSidedness sides) { return sides(sides, sides); }
         public Builder sides(PortalSidedness a, PortalSidedness b) { settings = settings.withSides(a, b); return this; }
         public Builder directionality(PortalDirectionality direction) { settings = settings.withDirectionality(direction); return this; }

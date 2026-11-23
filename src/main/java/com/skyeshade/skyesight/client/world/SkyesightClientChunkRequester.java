@@ -15,7 +15,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 public final class SkyesightClientChunkRequester {
     private static final Map<ResourceLocation, SkyesightChunkDemand> STATES = new HashMap<>();
@@ -36,7 +35,7 @@ public final class SkyesightClientChunkRequester {
         var registration = SkyesightRemoteViewRegistry.get(viewId).orElse(null);
         if (registration == null || !registration.targets(dimension)) return;
         // The server drops demand for a portal view it has no lease for, and the dropped chunks then sit
-        // in this side's pending set until the five-second retry. Standby and region-window callers reach
+        // in this side's pending set until the five-second retry. Region-window callers reach
         // this method without passing the render path that normally opens the lease, so open it here.
         if (com.skyeshade.skyesight.api.SkyesightPortalApi.getPortal(viewId.toString()) != null
                 && !com.skyeshade.skyesight.client.render.remote.PortalNetworkStreaming.ensure(minecraft, viewId, dimension)) return;
@@ -106,10 +105,7 @@ public final class SkyesightClientChunkRequester {
     public static void reset(ResourceLocation id) { STATES.remove(id); }
     public static boolean hasDemand(ResourceLocation id) { return STATES.containsKey(id); }
     public static void reset() { STATES.clear(); }
-    public static void resetExcept(Set<ResourceLocation> retained) {
-        STATES.keySet().removeIf(id -> !retained.contains(id));
-    }
-    /** Renew a standby watch without retransmitting its already received chunks. */
+    /** Renew a region watch without retransmitting its already received chunks. */
     public static void keepAlive(ResourceLocation id) {
         var state = STATES.get(id);
         long now = System.nanoTime();

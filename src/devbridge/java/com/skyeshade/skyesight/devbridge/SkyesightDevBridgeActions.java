@@ -50,8 +50,7 @@ public final class SkyesightDevBridgeActions {
                         .thenApply(status -> (JsonElement) merge(status, clientDemand())));
         SkyesightDevBridgeRegions.register();
         SkyesightDevBridgeProbes.register();
-        SkyesightDevBridgeTransition.register();
-        Skyesight.LOGGER.info("[Skyesight] MinecraftDevBridge actions registered: skyesight:portal_region_status, skyesight:view_status, skyesight:warmup_status, skyesight:define_test_region, skyesight:secondary_block, skyesight:transition_status");
+        Skyesight.LOGGER.info("[Skyesight] MinecraftDevBridge actions registered: skyesight:portal_region_status, skyesight:view_status, skyesight:warmup_status, skyesight:define_test_region, skyesight:define_test_portal_pair, skyesight:secondary_block");
     }
 
     private static ResourceLocation id(String path) {
@@ -83,7 +82,6 @@ public final class SkyesightDevBridgeActions {
             region.addProperty("definitionId", definition.id().toString());
             region.addProperty("sourceDimension", definition.source().dimension().location().toString());
             region.addProperty("destinationDimension", definition.destination().dimension().location().toString());
-            region.addProperty("behavior", definition.behavior().name());
             region.addProperty("sidedness", definition.sidedness().name());
             region.addProperty("bidirectional", definition.bidirectional());
 

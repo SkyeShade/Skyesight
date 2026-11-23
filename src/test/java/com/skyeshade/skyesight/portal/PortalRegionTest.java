@@ -10,35 +10,11 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PortalRegionTest {
-    @Test void halfBlockEyeSweepPreservesRootResidualAndPoseDependentOffsets() {
-        var base=region(2000);
-        var d=new PortalRegionDefinition(base.id(),new PortalRegionFrame(Level.OVERWORLD,new Vec3(0,10.5,0),base.source().rotation()),
-                new PortalRegionFrame(Level.NETHER,new Vec3(0,100.5,0),base.destination().rotation()),
-                base.shape(),PortalSidedness.BOTH,true,64,8,4);
-        for(double height:new double[]{1.62,1.27,.4}) {
-            var endpoint=d.source().endpoint("eye",d.source().origin(),64);
-            var state=new PortalCrossingState();
-            Vec3 before=new Vec3(0,10.7-height,0), after=new Vec3(0,10.3-height,0);
-            assertNull(state.update(endpoint,before.add(0,height,0),d::containsWorld));
-            var hit=state.update(endpoint,after.add(0,height,0),d::containsWorld);
-            assertNotNull(hit);assertEquals(10.5,hit.y,1e-6);
-            var rootAtCrossing=before.lerp(after,.5);
-            var residual=after.subtract(rootAtCrossing);
-            assertEquals(0,d.mapPosition(after).distanceTo(d.mapPosition(rootAtCrossing).add(d.mapVelocity(residual))),1e-6);
-            assertEquals(after.y+90,d.mapPosition(after).y,1e-5);
-            assertEquals(0,d.reversed().mapPosition(d.mapPosition(after)).distanceTo(after),1e-5);
-            assertEquals(10.5,PortalRegionWindow.at(d,new Vec3(0,15,0)).center(d).y,1e-6);
-        }
-        // A pose change can cross the plane even with a stationary root.
-        assertNotNull(d.crossing(new Vec3(0,11.02,0),new Vec3(0,9.8,0)));
-        assertNull(d.crossing(new Vec3(0,11,30),new Vec3(0,10,30)));
-        assertNotNull(d.reversed().crossing(new Vec3(0,100.3,0),new Vec3(0,100.7,0)));
-    }
     @Test void largeCallerWindowsAndDoublePlanesRoundTripWithoutFinitePortalCaps() {
         for(int size:new int[]{128,192,256,384,512}) {
             var base=region(20000);var windows=new PortalRegionWindowSettings(size,256,32,16);
             var d=new PortalRegionDefinition(base.id(),new PortalRegionFrame(Level.OVERWORLD,new Vec3(0,10.5,0),base.source().rotation()),
-                    base.destination(),base.shape(),base.sidedness(),true,512,64,16,0,PortalBehavior.TRAVERSABLE,windows);
+                    base.destination(),base.shape(),base.sidedness(),true,512,64,16,0,windows);
             var w=PortalRegionWindow.at(d,new Vec3(0,11,0));assertNotNull(w);assertEquals(size,w.visibleSize());
             var buffer=new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(),net.minecraft.core.RegistryAccess.EMPTY);
             try {
@@ -63,13 +39,6 @@ class PortalRegionTest {
         assertEquals(0,d.inversePosition(mapped).distanceTo(p),.001);
         assertEquals(0,d.reversed().mapPosition(mapped).distanceTo(p),.001);
         assertEquals(0,d.source().normal().distanceTo(new Vec3(0,-1,0)),1e-6);
-    }
-    @Test void horizontalCrossingUsesMembershipAndArrivalSideWithoutWallAssumptions() {
-        var d=region(2000);
-        assertNotNull(d.crossing(new Vec3(700,2,10),new Vec3(700,-5,10)));
-        assertNull(d.crossing(new Vec3(700,2,30),new Vec3(700,-5,30)));
-        assertNull(d.crossing(new Vec3(700,-2,10),new Vec3(700,5,10)));
-        assertNotNull(d.reversed().crossing(new Vec3(700,98,10),new Vec3(700,105,10)));
     }
     @Test void totalLengthDoesNotChangeLocalMaskOrWatchBudget() {
         PortalRegionWindow previous=null;
@@ -147,11 +116,6 @@ class PortalRegionTest {
         var d=region(2000);var w=PortalRegionWindow.at(d,new Vec3(0,20,0),new Vec3(100,-4,0),null);
         assertEquals(0,w.centerU(),1e-5);assertTrue(Math.abs(w.warmU())<=32);
         assertTrue(w.warmCells().size()<=196);
-    }
-    @Test void horizontalArrivalRequiresWholeBodyClearance() {
-        var exit=region(2000).destination().endpoint("exit",new Vec3(0,100,0),64);
-        assertFalse(PortalTraversalMath.clearedExit(exit,new net.minecraft.world.phys.AABB(-.3,99,-.3,.3,100.8,.3)));
-        assertTrue(PortalTraversalMath.clearedExit(exit,new net.minecraft.world.phys.AABB(-.3,97,-.3,.3,98.8,.3)));
     }
     @Test void independentObserversNeverGrowASpanningWarmWindow() {
         var d=region(2000);

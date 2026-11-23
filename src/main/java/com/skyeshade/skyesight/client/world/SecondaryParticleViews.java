@@ -2,7 +2,6 @@ package com.skyeshade.skyesight.client.world;
 
 import com.skyeshade.skyesight.client.render.PortalVisualDisplayTickDriver;
 import com.skyeshade.skyesight.client.render.SecondarySceneFrame;
-import com.skyeshade.skyesight.client.transition.SecondaryTransition;
 import com.skyeshade.skyesight.mixin.client.GameRendererStateAccessor;
 import com.skyeshade.skyesight.network.SkyesightParticlePayload;
 import com.skyeshade.skyesight.network.SkyesightParticleWatchPayload;
@@ -107,9 +106,6 @@ public final class SecondaryParticleViews {
     }
     private static void close(View view) {
         if (view == null) return;
-        // Keep the selected live scene's particles ticking across physical level replacement.
-        // Capture identity so deferred cleanup cannot close a newer view with the same ID.
-        if (SecondaryTransition.deferClose(view.particles, () -> close(view))) return;
         VIEWS.remove(view.id, view);
         send(view, false);
         view.particles.setActive(false, view.center, view.radius);

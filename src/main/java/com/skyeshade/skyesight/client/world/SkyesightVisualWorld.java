@@ -4,7 +4,6 @@ import com.skyeshade.skyesight.client.compat.sodium.SkyesightSodiumCompat;
 import com.skyeshade.skyesight.client.render.SkyesightVisualFeatureRenderer;
 import com.skyeshade.skyesight.client.render.sodium.SkyesightVisualSodiumTerrain;
 import com.skyeshade.skyesight.client.render.vanilla.SkyesightVisualVanillaTerrain;
-import com.skyeshade.skyesight.client.transition.SecondaryTransition;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -186,7 +185,6 @@ public final class SkyesightVisualWorld implements AutoCloseable {
 
     @Override
     public void close() {
-        if (SecondaryTransition.deferClose(this, this::close)) return;
         if (this.closed) {
             return;
         }

@@ -2,8 +2,6 @@ package com.skyeshade.skyesight.network;
 
 import com.skyeshade.skyesight.api.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
-import com.skyeshade.skyesight.client.render.PlayerPerspectiveViews;
-import com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester;
 import com.skyeshade.skyesight.client.world.SkyesightPortalEntityPool;
 import com.skyeshade.skyesight.client.world.SkyesightPortalEntityPoolLeakTripwire;
 import com.skyeshade.skyesight.client.world.SkyesightVisualWorld;
@@ -81,8 +79,6 @@ public final class SkyesightPortalEntityPacketApplier {
             return;
         }
 
-        if (PlayerPerspectiveViews.contains(payload.viewId())
-                && !SkyesightClientChunkRequester.hasDemand(payload.viewId())) return;
         SkyesightVisualWorld world =
                 SkyesightVisualWorldManager.getOrCreateIfCurrent(payload.viewId(), payload.targetDimension());
         if (world == null || world.isClosed() || world.level() == null) {

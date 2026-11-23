@@ -1,7 +1,6 @@
 package com.skyeshade.skyesight.network;
 
 import com.skyeshade.skyesight.client.chunk.SkyesightPortalChunkStorage;
-import com.skyeshade.skyesight.client.render.PlayerPerspectiveViews;
 import com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester;
 import com.skyeshade.skyesight.client.world.SkyesightVisualWorld;
 import com.skyeshade.skyesight.client.world.SkyesightVisualWorldManager;
@@ -59,9 +58,6 @@ public final class SkyesightClientChunkHandler {
         if (registration == null) {
             return;
         }
-        // A retired standby lease must not recreate GPU/world resources from an in-flight response.
-        if (PlayerPerspectiveViews.contains(payload.viewId())
-                && !SkyesightClientChunkRequester.hasDemand(payload.viewId())) return;
         boolean sameAsClientDimension = minecraft.level != null
                 && minecraft.level.dimension().equals(payload.dimension());
         boolean mainPlayerChunkStillExistsBefore = playerChunkStillExists(minecraft);
