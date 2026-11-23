@@ -32,7 +32,7 @@ public final class SkyesightServerChunkSender {
             int radius = SkyesightRemoteRadiusPolicy.accepted(payload.radius(), maximum);
             SkyesightServerChunkLoader.request(player, level, new SkyesightChunkRequestPayload(payload.viewId(),
                     payload.viewGeneration(), payload.requestSequence(), payload.dimension(), payload.centerChunkX(),
-                    payload.centerChunkZ(), radius, payload.chunks()));
+                    payload.centerChunkZ(), radius, payload.chunks(), payload.restHeld()));
         });
     }
 

@@ -110,6 +110,23 @@ public final class SkyesightServerChunkLoader {
             if (within(p, v.x, v.z, v.radius)) {
                 if (v.pending.put(p, r.requestSequence()) == null) v.deliveryOrder.add(p);
             }
+        if (r.restHeld()) for (var p : held(v.x, v.z, v.radius, r.chunks(), v.pending.keySet()))
+            if (v.delivered.add(p)) SkyesightServerViewTracker.addChunk(player, r.viewId(), p);
+    }
+
+    /**
+     * Chunks of the square the client reports it already holds. Delivery is per generation and per lease, but
+     * client terrain outlives both, so these count as delivered: entity snapshots and block updates wait on it.
+     */
+    static List<ChunkPos> held(int x, int z, int radius, Collection<ChunkPos> requested, Collection<ChunkPos> pending) {
+        var asked = new HashSet<>(requested);
+        var result = new ArrayList<ChunkPos>();
+        for (int dz = -radius; dz <= radius; dz++)
+            for (int dx = -radius; dx <= radius; dx++) {
+                var p = new ChunkPos(x + dx, z + dz);
+                if (!asked.contains(p) && !pending.contains(p)) result.add(p);
+            }
+        return result;
     }
 
     @SubscribeEvent

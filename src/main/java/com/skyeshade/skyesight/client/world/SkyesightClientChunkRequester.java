@@ -56,10 +56,14 @@ public final class SkyesightClientChunkRequester {
             SkyesightRemoteCenterDiagnostics.trace("VISUAL_CENTER",viewId,registration.generation(),sequence,
                     "receiverCenter="+world.chunkReceiver().viewCenter());
         }
-        if (missing == null) return;
+        if (missing == null) {
+            // The server lease expires without requests, and a view that already has its terrain asks for none.
+            keepAlive(viewId);
+            return;
+        }
         state.lastRequestNanos = System.nanoTime();
         PacketDistributor.sendToServer(new SkyesightChunkRequestPayload(viewId,registration.generation(),sequence,dimension,
-                center.x,center.z,radius,missing));
+                center.x,center.z,radius,missing,state.restHeld));
         SkyesightRemoteCenterDiagnostics.trace("CLIENT_REQUEST_SENT",viewId,registration.generation(),sequence,
                 "payloadCenter="+center+" requestedCount="+missing.size());
     }
@@ -116,7 +120,7 @@ public final class SkyesightClientChunkRequester {
         if (state == null || state.center == null || now - state.lastRequestNanos < 2_000_000_000L) return;
         state.lastRequestNanos = now;
         PacketDistributor.sendToServer(new SkyesightChunkRequestPayload(id, state.generation, 0, state.dimension,
-                state.center.x, state.center.z, state.radius, List.of()));
+                state.center.x, state.center.z, state.radius, List.of(), state.restHeld && state.pending.isEmpty()));
     }
     public static ViewRequestDiagnostics diagnostics(ResourceLocation id) {
         var state = STATES.get(id);

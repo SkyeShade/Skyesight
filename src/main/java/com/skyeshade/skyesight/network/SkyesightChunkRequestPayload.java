@@ -14,6 +14,12 @@ import net.minecraft.world.level.Level;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * @param restHeld the client already holds every chunk of the requested square that is not in {@code chunks}.
+ *                 A request only lists what is missing, so without this the server cannot tell a client that
+ *                 still has its terrain (a new view generation, or a lease renewed after expiry) from one that
+ *                 has nothing, and would wait forever for deliveries that are never asked for.
+ */
 public record SkyesightChunkRequestPayload(
         ResourceLocation viewId,
         long viewGeneration,
@@ -22,8 +28,14 @@ public record SkyesightChunkRequestPayload(
         int centerChunkX,
         int centerChunkZ,
         int radius,
-        List<ChunkPos> chunks
+        List<ChunkPos> chunks,
+        boolean restHeld
 ) implements CustomPacketPayload {
+    public SkyesightChunkRequestPayload(ResourceLocation viewId, long viewGeneration, long requestSequence,
+            ResourceKey<Level> dimension, int centerChunkX, int centerChunkZ, int radius, List<ChunkPos> chunks) {
+        this(viewId, viewGeneration, requestSequence, dimension, centerChunkX, centerChunkZ, radius, chunks, false);
+    }
+
     /** Sequence zero is reserved for producers without a camera request (e.g. portals). */
     public SkyesightChunkRequestPayload(ResourceLocation viewId, long viewGeneration, ResourceKey<Level> dimension,
             int centerChunkX, int centerChunkZ, int radius, List<ChunkPos> chunks) {
@@ -56,6 +68,7 @@ public record SkyesightChunkRequestPayload(
         for (int i = 0; i < count; i++) {
             chunks.add(new ChunkPos(buffer.readInt(), buffer.readInt()));
         }
+        boolean restHeld = buffer.readBoolean();
 
         return new SkyesightChunkRequestPayload(
                 viewId,
@@ -65,7 +78,8 @@ public record SkyesightChunkRequestPayload(
                 centerChunkX,
                 centerChunkZ,
                 radius,
-                chunks
+                chunks,
+                restHeld
         );
     }
 
@@ -85,6 +99,7 @@ public record SkyesightChunkRequestPayload(
             buffer.writeInt(chunk.x);
             buffer.writeInt(chunk.z);
         }
+        buffer.writeBoolean(payload.restHeld);
     }
 
     @Override

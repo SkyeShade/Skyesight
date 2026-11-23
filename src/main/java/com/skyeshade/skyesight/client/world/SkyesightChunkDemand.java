@@ -14,6 +14,8 @@ final class SkyesightChunkDemand {
     ChunkPos center;
     int radius = -1, lastRequestedCount;
     long lastRequestNanos;
+    /** Every chunk of the square not returned by the last update is held, not merely requested. */
+    boolean restHeld;
     final Map<ChunkPos, Long> pending = new HashMap<>();
 
     SkyesightChunkDemand(long generation, ResourceKey<Level> dimension) {
@@ -33,6 +35,7 @@ final class SkyesightChunkDemand {
             else if (!pending.containsKey(pos)) missing.add(pos);
         }
         missing.sort(Comparator.comparingInt(p -> Math.abs(p.x-center.x)+Math.abs(p.z-center.z)));
+        restHeld = pending.isEmpty() && missing.size() <= 256;
         if (missing.size()>256) missing = new ArrayList<>(missing.subList(0,256));
         if (missing.isEmpty() && !changed) return null;
         for (ChunkPos pos : missing) pending.put(pos,now);

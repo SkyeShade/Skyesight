@@ -23,7 +23,7 @@ public final class SkyesightPayloads {
         }
 
         PayloadRegistrar registrar = event.registrar(Skyesight.MODID)
-                .versioned("15");
+                .versioned("16");
 
         registrar.playToClient(SkyesightRegionTraversalPayload.TYPE,SkyesightRegionTraversalPayload.STREAM_CODEC,
                 (payload,context)->context.enqueueWork(()->com.skyeshade.skyesight.client.portal.PortalRegionClient.traverse(payload)));
