@@ -11,6 +11,23 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SkyesightChunkDemandTest {
+    @Test void restIsHeldOnlyWhenNothingElseIsInFlightAndNothingWasCutOff() {
+        var center = new ChunkPos(0, 0);
+        // Terrain already present, e.g. a new generation of a view whose world was kept: nothing to ask for.
+        var kept = new SkyesightChunkDemand(3, TARGET);
+        assertEquals(java.util.List.of(), kept.update(center, 4, 0, (x, z) -> true));
+        assertTrue(kept.restHeld);
+        // Nothing present and more than one request can carry: the unlisted remainder is not held.
+        var cold = new SkyesightChunkDemand(3, TARGET);
+        assertEquals(256, cold.update(center, 10, 0, (x, z) -> false).size());
+        assertFalse(cold.restHeld);
+        // The next batch is not exhaustive either while the first one is still in flight.
+        cold.update(center, 10, 1, (x, z) -> false);
+        assertFalse(cold.restHeld);
+        // Once everything requested has arrived, the whole square is held.
+        assertNull(cold.update(center, 10, 2, (x, z) -> true));
+        assertTrue(cold.restHeld);
+    }
     private static final ResourceKey<Level> TARGET = ResourceKey.create(Registries.DIMENSION,ResourceLocation.parse("test:decay"));
     @Test void stationaryCameraResizesDemandWithoutReplacingItsGeneration() {
         var state = new SkyesightChunkDemand(7, TARGET);

@@ -109,11 +109,10 @@ public final class PortalRegionClient {
                 } else SkyesightPortalRegistry.moveRegionWindow(id,source,target,mask);
                 WINDOWS.put(id,window);
                 STREAM_CENTERS.put(id,new net.minecraft.world.level.ChunkPos(net.minecraft.core.BlockPos.containing(window.mappedWarmCenter(d,camera))));
-                // Warm observers even when their aperture is outside the camera frustum. An
-                // empty renewal preserves the existing watch instead of letting its lease expire.
+                // Warm observers even when their aperture is outside the camera frustum. A request with
+                // nothing missing renews the existing watch instead of letting its lease expire.
                 com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester.requestChunksFor(
                         id, d.destination().dimension(), STREAM_CENTERS.get(id), d.renderRadiusChunks());
-                com.skyeshade.skyesight.client.world.SkyesightClientChunkRequester.keepAlive(id);
             }
         }
     }

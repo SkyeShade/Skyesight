@@ -33,7 +33,8 @@ class SkyesightRequestTraceCodecTest {
         var id = ResourceLocation.parse("test:camera");
         for (var request : List.of(
                 new SkyesightChunkRequestPayload(id, 2, 41, Level.NETHER, 69, 44, 5, List.of(new ChunkPos(74,44))),
-                new SkyesightChunkRequestPayload(id, 2, 42, Level.NETHER, 70, 44, 5, List.of()))) {
+                new SkyesightChunkRequestPayload(id, 2, 42, Level.NETHER, 70, 44, 5, List.of()),
+                new SkyesightChunkRequestPayload(id, 3, 0, Level.NETHER, 70, 44, 5, List.of(), true))) {
             var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.EMPTY);
             try {
                 SkyesightChunkRequestPayload.STREAM_CODEC.encode(buffer, request);
