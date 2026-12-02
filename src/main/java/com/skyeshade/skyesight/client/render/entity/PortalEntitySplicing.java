@@ -175,6 +175,13 @@ public final class PortalEntitySplicing {
                         strip.minU(), strip.maxU(), strip.minV(), strip.maxV()));
             return regions;
         }
+        // A one-sided endpoint sits on a surface, with nothing behind it but that surface. The whole part of an entity
+        // past the plane goes through then, even where it is wider or taller than the opening (a horse's head
+        // through a 1x2 portal), so clip at the plane only: hidden behind the entrance, whole out of the exit.
+        if (reverse.sidedness() == com.skyeshade.skyesight.api.PortalSidedness.FRONT_ONLY) {
+            regions.add(List.of(plane(endpoint, side, camera, pose.last().pose())));
+            return regions;
+        }
         var shape = reverse.aperture();
         double w = endpoint.width(), h = endpoint.height();
         for (var rect : shape.rectangles())
