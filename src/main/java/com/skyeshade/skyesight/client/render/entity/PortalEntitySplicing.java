@@ -305,7 +305,12 @@ public final class PortalEntitySplicing {
                     Vec3 relative = target.subtract(camera.getPosition());
                     pose.translate(relative.x, relative.y, relative.z);
                     pose.mulPose(rotation);
-                    int light = LevelRenderer.getLightColor(destination, BlockPos.containing(target));
+                    // An entity that hasn't fully crossed has its origin mapped behind the exit, which for a portal
+                    // on a wall is inside the wall (light 0). Light the projected part from just in front of the exit.
+                    Vec3 lit = target;
+                    double depth = PortalTraversalMath.local(forward.target(), target).z;
+                    if (depth < 0.5) lit = target.add(PortalTraversalMath.normal(forward.target()).scale(0.5 - depth));
+                    int light = LevelRenderer.getLightColor(destination, BlockPos.containing(lit));
                     dispatcher.render(entity, 0, 0, 0, Mth.lerp(tick, entity.yRotO, entity.getYRot()), tick, pose, clipped.buffers(), light);
                 } finally {
                     dispatcher.setRenderShadow(shadow);
