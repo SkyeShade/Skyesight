@@ -284,10 +284,10 @@ public final class PortalEntitySplicing {
             if (forward == null) continue;
             for (Entity entity : candidates.values()) {
                 if (entity.isRemoved() || rendered.contains(entity.getUUID())) continue;
-                // A first-person player poking into a portal and looking through that same portal would see
-                // their own projected body around the camera. Only that duplicate is hidden; a third-person
-                // or nested view still shows it, like any other entity.
-                if (entity == mc.player && mc.options.getCameraType().isFirstPerson() && forward.id().equals(viewId)
+                // In first person the player's own projected body only ever shows up as stray pieces around the
+                // camera (a head, an arm, the held item), so it isn't drawn; third person and nested views still
+                // show it, like any other entity.
+                if (entity == mc.player && mc.options.getCameraType().isFirstPerson()
                         && !PortalEntityRenderContextScope.nestedObserver()) continue;
                 var split = intersection(entity, tick, forward);
                 if (split == null) continue;

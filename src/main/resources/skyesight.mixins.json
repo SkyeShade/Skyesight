@@ -15,7 +15,7 @@
     "server.PortalInteractionMenuPacketMixin",
     "common.ItemEntityAnimationAccessor",
     "server.PortalDestroyProgressMixin",
-    "server.PortalLevelEventMixin",
+    "server.PortalLevelEventMixin", "server.PortalInteractionEchoMixin",
     "common.EntityApparentPlayerPositionMixin",
     "common.ClientboundEntityEventPacketAccessor",
     "common.ClientboundRotateHeadPacketAccessor",

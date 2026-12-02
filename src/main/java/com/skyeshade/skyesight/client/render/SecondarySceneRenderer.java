@@ -124,6 +124,11 @@ public final class SecondarySceneRenderer {
             entities = PortalDimensionEntitySources.renderableVisualEntitiesForDimension(scene.viewId(), scene.visualWorld(),
                     scene.level().dimension(), bounds, frame.frustum());
         }
+        // Two portals close together put the view's camera right beside the player: their own head, held item and
+        // arms would fill the portal. Seen from further away, the player stays visible, as in Portal.
+        var player = Minecraft.getInstance().player;
+        if (player != null && player.getBoundingBox().inflate(1.0).contains(camera))
+            entities.removeIf(e -> e.entity() == player);
         SecondaryEntityPass.renderSceneEntities(frame, Minecraft.getInstance(), scene.level(), entities,
                 scene.options().entityRadius(), scene.partialTick(), false, false, false, scene.output().frameBufferId);
     }
