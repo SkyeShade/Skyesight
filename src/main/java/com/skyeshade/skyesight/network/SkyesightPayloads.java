@@ -20,12 +20,13 @@ public final class SkyesightPayloads {
         }
 
         PayloadRegistrar registrar = event.registrar(Skyesight.MODID)
-                .versioned("21-lite");
+                .versioned("22-lite");
 
         registrar.playToClient(SkyesightPortalRegionPayload.TYPE, SkyesightPortalRegionPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightPortalRegionPayload.TYPE));
 
         registrar.playToClient(SkyesightLevelEventPayload.TYPE, SkyesightLevelEventPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightLevelEventPayload.TYPE));
         registrar.playToClient(SkyesightPortalMiningPayload.TYPE, SkyesightPortalMiningPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightPortalMiningPayload.TYPE));
+        registrar.playToClient(SkyesightPortalBreakPayload.TYPE, SkyesightPortalBreakPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightPortalBreakPayload.TYPE));
 
         registrar.playToClient(SkyesightPortalPairPayload.TYPE, SkyesightPortalPairPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightPortalPairPayload.TYPE));
 

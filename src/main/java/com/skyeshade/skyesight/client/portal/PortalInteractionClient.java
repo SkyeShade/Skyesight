@@ -11,7 +11,11 @@ import com.skyeshade.skyesight.api.internal.PortalBlockRaycast;
 import com.skyeshade.skyesight.api.internal.PortalSeamPlacement;
 import com.skyeshade.skyesight.api.internal.SkyesightPortalRaycast;
 import com.skyeshade.skyesight.client.render.SecondarySceneFrame;
+import com.skyeshade.skyesight.client.world.SecondaryParticleCapture;
+import com.skyeshade.skyesight.client.world.SecondaryParticleViews;
 import com.skyeshade.skyesight.client.world.SkyesightVisualWorldManager;
+import net.minecraft.client.particle.TerrainParticle;
+import net.minecraft.world.level.block.RenderShape;
 import com.skyeshade.skyesight.mixin.client.PortalCarriedItemInvoker;
 import com.skyeshade.skyesight.mixin.client.PortalOutlineInvoker;
 import com.skyeshade.skyesight.network.*;
@@ -304,7 +308,41 @@ public final class PortalInteractionClient {
         var hit = (BlockHitResult) ray.hit();
         try (var ignored = PortalInteractionContext.open(mc.player, miningLevel, miningLink)) {
             if (initial) mc.gameMode.startDestroyBlock(hit.getBlockPos(), hit.getDirection());
-            else mc.gameMode.continueDestroyBlock(hit.getBlockPos(), hit.getDirection());
+            else if (mc.gameMode.continueDestroyBlock(hit.getBlockPos(), hit.getDirection())) hitEffects(hit);
+        }
+    }
+
+    /** The crumbs vanilla's continueAttack throws off a block being mined, which this path cancelled. */
+    private static void hitEffects(BlockHitResult hit) {
+        var mc = Minecraft.getInstance();
+        if (miningLevel == mc.level) {
+            mc.particleEngine.addBlockHitEffects(hit.getBlockPos(), hit);
+            SecondaryParticleViews.replicate(mc.level, hit.getLocation(), () -> mc.particleEngine.addBlockHitEffects(hit.getBlockPos(), hit));
+            return;
+        }
+        var world = SkyesightVisualWorldManager.get(miningLink.id());
+        if (world == null || world.level() != miningLevel) return;
+        var pos = hit.getBlockPos();
+        var state = miningLevel.getBlockState(pos);
+        if (state.getRenderShape() == RenderShape.INVISIBLE || !state.shouldSpawnTerrainParticles()) return;
+        // ParticleEngine.crack, against the watched level instead of the engine's own.
+        var box = state.getShape(miningLevel, pos).bounds();
+        var side = hit.getDirection();
+        var random = miningLevel.random;
+        double x = pos.getX() + random.nextDouble() * (box.maxX - box.minX - .2) + .1 + box.minX;
+        double y = pos.getY() + random.nextDouble() * (box.maxY - box.minY - .2) + .1 + box.minY;
+        double z = pos.getZ() + random.nextDouble() * (box.maxZ - box.minZ - .2) + .1 + box.minZ;
+        switch (side) {
+            case DOWN -> y = pos.getY() + box.minY - .1;
+            case UP -> y = pos.getY() + box.maxY + .1;
+            case NORTH -> z = pos.getZ() + box.minZ - .1;
+            case SOUTH -> z = pos.getZ() + box.maxZ + .1;
+            case WEST -> x = pos.getX() + box.minX - .1;
+            case EAST -> x = pos.getX() + box.maxX + .1;
+        }
+        try (var ignored = SecondaryParticleCapture.push(world.level(), world.particles())) {
+            mc.particleEngine.add(new TerrainParticle(miningLevel, x, y, z, 0, 0, 0, state, pos)
+                    .updateSprite(state, pos).setPower(.2f).scale(.6f));
         }
     }
 

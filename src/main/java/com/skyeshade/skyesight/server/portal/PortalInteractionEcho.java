@@ -1,12 +1,10 @@
 package com.skyeshade.skyesight.server.portal;
 
 import com.skyeshade.skyesight.api.internal.PortalTraversalMath;
+import com.skyeshade.skyesight.network.SkyesightPortalBreakPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,12 +13,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * Vanilla leaves the acting player out of the sounds and break effects of their own actions, because their client
  * predicts them. A player acting through a portal predicts nothing, so they get them here: sounds moved through the
- * portal to its near side, and for a same-dimension portal the break dust at the real block (the view draws that
- * level's particles). A portal into another dimension already gets its break effect through the remote view.
+ * portal to its near side, and for a same-dimension portal vanilla's break burst at the real block (the view draws
+ * that level's particles). A portal into another dimension already gets its break effect through the remote view.
  */
 public final class PortalInteractionEcho {
     private PortalInteractionEcho() {
@@ -43,8 +42,7 @@ public final class PortalInteractionEcho {
         var state = Block.stateById(data);
         if (state.isAir()) return;
         var player = (ServerPlayer) excluded;
-        player.connection.send(new ClientboundLevelParticlesPacket(new BlockParticleOption(ParticleTypes.BLOCK, state), false,
-                pos.getX() + .5, pos.getY() + .5, pos.getZ() + .5, .25F, .25F, .25F, 0F, 32));
+        PacketDistributor.sendToPlayer(player, new SkyesightPortalBreakPayload(pos, data));
         var type = state.getSoundType();
         Vec3 near = PortalTraversalMath.position(context.link.target(), context.link.source(), Vec3.atCenterOf(pos));
         player.connection.send(new ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(type.getBreakSound()),

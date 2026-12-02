@@ -31,6 +31,15 @@ public final class SkyesightClientLevelEventHandler {
         MAIN_EVENTS.clear();
     }
 
+    /** A break of our own through a same-dimension portal: vanilla's burst, which also isn't culled at 32 blocks. */
+    public static void handlePortalBreak(SkyesightPortalBreakPayload payload) {
+        var level = Minecraft.getInstance().level;
+        var state = Block.stateById(payload.stateId());
+        if (level == null || state.isAir()) return;
+        level.addDestroyBlockEffect(payload.pos(), state);
+        SecondaryParticleViews.replicate(level, Vec3.atCenterOf(payload.pos()), () -> level.addDestroyBlockEffect(payload.pos(), state));
+    }
+
     public static void handle(SkyesightLevelEventPayload payload) {
         if (!SkyesightRemoteViewRegistry.accepts(payload.viewId(), payload.generation(), payload.dimension()))
             return;

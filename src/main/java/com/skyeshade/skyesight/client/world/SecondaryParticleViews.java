@@ -100,6 +100,20 @@ public final class SecondaryParticleViews {
         }
     }
 
+    /**
+     * Runs a spawn of particle instances (a break burst, hit crumbs) again into every view of {@code level} that keeps
+     * its own engine and can see {@code pos}. Unlike {@link #capturePhysical}, instances never pass through
+     * {@code addParticle}, so nothing copies them otherwise.
+     */
+    public static void replicate(ClientLevel level, Vec3 pos, Runnable spawn) {
+        for (var view : List.copyOf(VIEWS.values())) if (view.level == level && !view.main
+                && SecondaryParticlePolicy.contains(view.center, view.radius, pos.x, pos.y, pos.z)) {
+            try (var ignored = SecondaryParticleCapture.push(view.level, view.particles)) {
+                spawn.run();
+            }
+        }
+    }
+
     public static View get(ResourceLocation id) { return VIEWS.get(id); }
     public static void close(ResourceLocation id) {
         close(VIEWS.get(id));

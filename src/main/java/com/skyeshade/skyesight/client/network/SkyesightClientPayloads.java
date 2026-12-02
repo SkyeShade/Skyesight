@@ -13,6 +13,7 @@ public final class SkyesightClientPayloads {
     public static void install() {
         ClientboundPayloadHandlers.install(SkyesightPortalRegionPayload.TYPE, PortalRegionClient::receive);
         ClientboundPayloadHandlers.install(SkyesightLevelEventPayload.TYPE, SkyesightClientLevelEventHandler::handle);
+        ClientboundPayloadHandlers.install(SkyesightPortalBreakPayload.TYPE, SkyesightClientLevelEventHandler::handlePortalBreak);
         ClientboundPayloadHandlers.install(SkyesightPortalMiningPayload.TYPE, SecondaryBlockCracks::receive);
         ClientboundPayloadHandlers.install(SkyesightPortalPairPayload.TYPE, PortalPairClient::receive);
         ClientboundPayloadHandlers.install(SkyesightChunkDataPayload.TYPE, SkyesightClientChunkHandler::handleChunkDataOnClient);
