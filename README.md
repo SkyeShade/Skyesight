@@ -13,8 +13,8 @@ same; lite is built from full Skyesight 1.1.7.
 ## Versions
 
 - Minecraft 1.21.1, NeoForge 21.1.228 or newer.
-- Works without Sodium. With Sodium, it's built and tested against 0.6.x (0.6.13). Sodium 0.8 is not supported
-  yet: lite branched off before the 0.8 work in full Skyesight 1.1.8.
+- Works without Sodium, and with Sodium 0.6.x (0.6.13) or 0.8.x (0.8.13, with Iris 1.8): the mixin plugin picks
+  the hook for whichever Sodium is loaded.
 - Client and server both need it, and the server's copy must be lite too. Lite's network protocol is
   `20-lite`, so a lite client won't connect to a full Skyesight server or the other way round.
 
