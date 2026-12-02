@@ -181,8 +181,10 @@ Views of portals that are off screen or farther than `portalRenderDistanceBlocks
 Both settings are in `config/skyesight-client.toml`; `enablePortalFrustumCulling` is on by default since 1.2.0-lite,
 but a config file written by an older version keeps `false` until you change it.
 
-Lite runs without Sodium, with Sodium 0.6 or 0.8, and with Iris while shaders are off. With an Iris shader pack
-active, portals only show a flat sky or fog colour for now.
+Lite runs without Sodium, with Sodium 0.6 or 0.8, and with Iris (tested on 1.8.14). With an Iris shader pack
+active, the world outside keeps the pack and portal views show the far side with vanilla lighting: Skyesight draws
+them after the pack's final pass with Iris switched to its vanilla pipeline for that moment, through reflection on
+Iris internals. If those internals change, views fall back to a flat colour and a warning is logged.
 
 ## Persistence
 
