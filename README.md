@@ -175,6 +175,15 @@ The rotated frame lays the plane flat with its normal pointing down, so `BACK_ON
 The last three numbers are how close a viewer has to be before it streams (blocks), the terrain radius and the
 entity radius (chunks). [docs/portal-regions.md](docs/portal-regions.md) explains the rest.
 
+## Performance and compatibility
+
+Views of portals that are off screen or farther than `portalRenderDistanceBlocks` (64 by default) aren't drawn.
+Both settings are in `config/skyesight-client.toml`; `enablePortalFrustumCulling` is on by default since 1.2.0-lite,
+but a config file written by an older version keeps `false` until you change it.
+
+Lite runs without Sodium, with Sodium 0.6 or 0.8, and with Iris while shaders are off. With an Iris shader pack
+active, portals only show a flat sky or fog colour for now.
+
 ## Persistence
 
 Registrations last for one server session. Skyesight saves nothing, so keep your definitions in your own saved
