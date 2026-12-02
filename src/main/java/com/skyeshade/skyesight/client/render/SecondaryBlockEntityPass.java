@@ -109,6 +109,11 @@ public final class SecondaryBlockEntityPass {
                         continue;
                     }
                     chunksScanned++;
+                    // getBlockEntitiesPos copies the chunk's positions into a new set, and most chunks have none.
+                    // A client chunk makes its block entities as its data arrives, so none wait as pending.
+                    if (chunk.getBlockEntities().isEmpty()) {
+                        continue;
+                    }
 
                     for (BlockPos blockEntityPos : chunk.getBlockEntitiesPos()) {
                         BlockEntity blockEntity = level.getBlockEntity(blockEntityPos);

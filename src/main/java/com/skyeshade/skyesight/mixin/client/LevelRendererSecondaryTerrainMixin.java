@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererSecondaryTerrainMixin implements LevelRendererSecondaryTerrainBridge {
@@ -75,8 +76,15 @@ public abstract class LevelRendererSecondaryTerrainMixin implements LevelRendere
     ) {
     }
 
+    /** The aperture clip matrix and camera position last applied to {@code visibleSections}, if any. */
+    @Unique
+    private final Matrix4f skyesight$appliedApertureMatrix = new Matrix4f();
+    @Unique
+    private Vec3 skyesight$appliedApertureCamera;
+
     @Override
-    public void skyesight$setupSecondaryTerrain(Camera camera, Frustum frustum, boolean spectator) {
+    public void skyesight$setupSecondaryTerrain(Camera camera, Frustum frustum, Frustum apertureFrustum,
+                                                Matrix4f apertureCullMatrix, boolean spectator) {
         if (this.level == null || camera == null || frustum == null) {
             return;
         }
@@ -127,7 +135,29 @@ public abstract class LevelRendererSecondaryTerrainMixin implements LevelRendere
                 Mth.clamp((double)this.minecraft.options.getEffectiveRenderDistance() / 8.0, 1.0, 2.5)
                         * this.minecraft.options.entityDistanceScaling().get()
         );
+        int visibleBeforeUpdate = this.visibleSections.size();
+        // The occlusion graph offsets the frustum it is given (LevelRenderer.offsetFrustum), so it always gets the
+        // full view frustum; the aperture frustum is only ever applied as is.
         this.sectionOcclusionGraph.update(smartCull, camera, frustum, this.visibleSections);
+        if (apertureFrustum != null && apertureCullMatrix != null) {
+            // A narrow frustum can lose sections at the aperture edges if it goes stale, so unlike the full-screen
+            // frustum below it is applied again whenever the view moves at all, the graph changed, or the partial
+            // update added sections through the wide frustum.
+            boolean graphChanged = this.sectionOcclusionGraph.consumeFrustumUpdate()
+                    || this.visibleSections.size() != visibleBeforeUpdate;
+            if (graphChanged
+                    || !cameraPosition.equals(this.skyesight$appliedApertureCamera)
+                    || !apertureCullMatrix.equals(this.skyesight$appliedApertureMatrix)) {
+                this.applyFrustum(apertureFrustum);
+                this.skyesight$appliedApertureMatrix.set(apertureCullMatrix);
+                this.skyesight$appliedApertureCamera = cameraPosition;
+            }
+            // Leave the full-screen path below to re-apply the next time it is used.
+            this.prevCamRotX = Double.NaN;
+            this.prevCamRotY = Double.NaN;
+            return;
+        }
+        this.skyesight$appliedApertureCamera = null;
         double cameraRotX = Math.floor((double)(camera.getXRot() / 2.0F));
         double cameraRotY = Math.floor((double)(camera.getYRot() / 2.0F));
         if (this.sectionOcclusionGraph.consumeFrustumUpdate()

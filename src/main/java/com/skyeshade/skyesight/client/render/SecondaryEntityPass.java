@@ -23,6 +23,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.PartEntity;
@@ -421,6 +422,9 @@ public final class SecondaryEntityPass {
         if (frame != null && frame.frustum() != null && !frame.frustum().isVisible(cullingBox)) {
             return EntityRenderOutcome.frustumSkip();
         }
+        if (outsideAperture(frame, entity, cullingBox)) {
+            return EntityRenderOutcome.frustumSkip();
+        }
 
         Vec3 renderPosition = lerpedPosition(entity, partialTick);
         if (renderPosition.distanceToSqr(cameraPosition) > portalEntityBlockRadius * portalEntityBlockRadius * 4.0D) {
@@ -605,6 +609,10 @@ public final class SecondaryEntityPass {
                 continue;
             }
             if (frame != null && frame.frustum() != null && !frame.frustum().isVisible(cullingBox)) {
+                skippedDormant++;
+                continue;
+            }
+            if (outsideAperture(frame, part, cullingBox)) {
                 skippedDormant++;
                 continue;
             }
@@ -810,4 +818,23 @@ public final class SecondaryEntityPass {
         }
     }
 
+
+    /**
+     * Whether the entity cannot show through the view's aperture. Tested the way vanilla's EntityRenderer.shouldRender
+     * tests the screen: the culling box grown by half a block, and never for entities that opt out of culling or
+     * draw a leash to something else.
+     */
+    private static boolean outsideAperture(SecondaryViewFrame frame, Entity entity, AABB cullingBox) {
+        if (frame == null || frame.apertureFrustum() == null || entity.noCulling) {
+            return false;
+        }
+        if (entity instanceof Leashable leashable && leashable.getLeashHolder() != null) {
+            return false;
+        }
+        AABB box = cullingBox.inflate(0.5D);
+        if (box.hasNaN() || box.getSize() == 0.0D) {
+            return false;
+        }
+        return !frame.apertureFrustum().isVisible(box);
+    }
 }

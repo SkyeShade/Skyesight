@@ -124,6 +124,20 @@ public final class SkyesightVisualVanillaTerrain implements SkyesightVisualTerra
             int chunkRadius,
             boolean renderTranslucent
     ) {
+        renderTerrain(camera, frustum, null, null, modelMatrix, projectionMatrix, chunkRadius, renderTranslucent);
+    }
+
+    @Override
+    public void renderTerrain(
+            Camera camera,
+            Frustum frustum,
+            Frustum apertureFrustum,
+            Matrix4f apertureCullMatrix,
+            Matrix4f modelMatrix,
+            Matrix4f projectionMatrix,
+            int chunkRadius,
+            boolean renderTranslucent
+    ) {
         if (this.closed || camera == null || frustum == null || this.minecraft.player == null) {
             return;
         }
@@ -135,7 +149,8 @@ public final class SkyesightVisualVanillaTerrain implements SkyesightVisualTerra
             modelViewStack.identity();
             RenderSystem.applyModelViewMatrix();
 
-            bridge.skyesight$setupSecondaryTerrain(camera, frustum, this.minecraft.player.isSpectator());
+            bridge.skyesight$setupSecondaryTerrain(camera, frustum, apertureFrustum, apertureCullMatrix,
+                    this.minecraft.player.isSpectator());
             BootstrapResult bootstrap = bootstrapLoadedChunks(camera.getPosition(), chunkRadius);
             logBootstrapSummaryIfNeeded(bootstrap);
             bridge.skyesight$compileSecondarySections(camera);
