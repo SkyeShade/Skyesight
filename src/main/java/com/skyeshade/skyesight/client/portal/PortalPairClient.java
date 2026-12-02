@@ -52,10 +52,27 @@ public final class PortalPairClient {
                 var aperture = pair.settings.aperture(fromA);
                 out.add(new com.skyeshade.skyesight.api.internal.SkyesightPortalRaycast.Link(
                         ResourceLocation.parse(SkyesightPortalPairPayload.portalId(owner, fromA)), REVISIONS.get(owner),
-                        source, fromA ? pair.b : pair.a, local -> aperture.contains(source, local),
+                        source, fromA ? pair.b : pair.a, opening(aperture, source),
                         pair.settings.sides(fromA), pair.settings.interaction()));
             }
         });
+    }
+
+    /**
+     * Where a ray may pass: the drawn mask when the texture is loaded, so nothing is reached through the corners of an
+     * oval. The server keeps the grid, which only ever allows more.
+     */
+    private static java.util.function.Predicate<net.minecraft.world.phys.Vec3> opening(
+            com.skyeshade.skyesight.api.PortalAperture aperture, com.skyeshade.skyesight.api.PortalEndpoint source) {
+        if (aperture.texture() != null) {
+            var mask = PortalStencilMaskCache.get(PortalStencilMask.alphaBinary(
+                    com.skyeshade.skyesight.api.client.SkyesightApertureTextures.resolve(aperture.texture())));
+            if (mask != null) return local -> {
+                double u = local.x / source.width() + .5, v = .5 - local.y / source.height();
+                return u >= 0 && u < 1 && v >= 0 && v < 1 && mask.isSolid((int) (u * mask.width()), (int) (v * mask.height()));
+            };
+        }
+        return local -> aperture.contains(source, local);
     }
 
     public static boolean anySplicing() {
