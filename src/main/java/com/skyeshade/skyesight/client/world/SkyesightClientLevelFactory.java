@@ -40,10 +40,12 @@ public final class SkyesightClientLevelFactory {
             throw new IllegalStateException("Cannot create Skyesight ClientLevel before the main client level exists");
         }
 
+        // The flat flag decides the sky's horizon height; a wrong one draws vanilla's dark below-horizon disc
+        // through every view of a superflat world.
         ClientLevel.ClientLevelData levelData = new ClientLevel.ClientLevelData(
                 Difficulty.NORMAL,
                 false,
-                false
+                SkyesightClientDimensionMetadata.isFlat(dimension)
         );
 
         int viewDistance = minecraft.options.getEffectiveRenderDistance();

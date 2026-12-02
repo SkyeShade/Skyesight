@@ -16,7 +16,7 @@ same; lite is built from full Skyesight 1.1.7.
 - Works without Sodium, and with Sodium 0.6.x (0.6.13) or 0.8.x (0.8.13, with Iris 1.8): the mixin plugin picks
   the hook for whichever Sodium is loaded.
 - Client and server both need it, and the server's copy must be lite too. Lite's network protocol is
-  `20-lite`, so a lite client won't connect to a full Skyesight server or the other way round.
+  `21-lite`, so a lite client won't connect to a full Skyesight server or the other way round.
 
 ## Depending on it
 

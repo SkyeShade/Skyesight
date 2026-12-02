@@ -20,7 +20,7 @@ public final class SkyesightPayloads {
         }
 
         PayloadRegistrar registrar = event.registrar(Skyesight.MODID)
-                .versioned("20-lite");
+                .versioned("21-lite");
 
         registrar.playToClient(SkyesightPortalRegionPayload.TYPE, SkyesightPortalRegionPayload.STREAM_CODEC, ClientboundPayloadHandlers.dispatch(SkyesightPortalRegionPayload.TYPE));
 
