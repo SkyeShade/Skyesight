@@ -36,6 +36,8 @@ import java.util.*;
 @EventBusSubscriber(modid = Skyesight.MODID, value = Dist.CLIENT)
 public final class PortalEntitySplicing {
     private static final double SPLICE_REACH = 128;
+    /** How far past a one-sided opening's rectangle a spliced entity still shows. */
+    private static final double FRONT_ONLY_SLACK = .25;
     private static boolean drawing;
 
     /**
@@ -73,10 +75,22 @@ public final class PortalEntitySplicing {
         return e.getBoundingBox().move(p.subtract(e.position())).inflate(reach);
     }
 
+    /**
+     * The collision box with a little room for swinging arms and capes. One-sided portals decide splicing on
+     * this instead of {@link #featureBounds}: their opening sits on a wall, so the generous reach would catch
+     * anyone standing beside it whose body brushes the plane.
+     */
+    static AABB spliceBounds(Entity e, float tick) {
+        Vec3 p = position(e, tick);
+        double margin = e instanceof LivingEntity living ? .3 * living.getScale() : .1;
+        return e.getBoundingBox().move(p.subtract(e.position())).inflate(margin);
+    }
+
     public static Split intersection(Entity e, float tick, PortalSpliceLink link) {
         if (e.isRemoved() || e.isSpectator() || e.isPassenger() || e.isVehicle()) return null;
         Vec3 p = position(e, tick);
-        AABB bounds = featureBounds(e, tick);
+        AABB bounds = link.region() == null && link.sidedness() == com.skyeshade.skyesight.api.PortalSidedness.FRONT_ONLY
+                ? spliceBounds(e, tick) : featureBounds(e, tick);
         AABB local = map(bounds, v -> PortalTraversalMath.local(link.source(), v));
         if (local.minZ >= -1e-6 || local.maxZ <= 1e-6 || !overlapsAperture(link, local)) return null;
         // Which side an entity belongs to decides which half stays in this world and which is drawn
@@ -175,15 +189,16 @@ public final class PortalEntitySplicing {
                         strip.minU(), strip.maxU(), strip.minV(), strip.maxV()));
             return regions;
         }
-        // A one-sided endpoint sits on a surface, with nothing behind it but that surface. The whole part of an entity
-        // past the plane goes through then, even where it is wider or taller than the opening (a horse's head
-        // through a 1x2 portal), so clip at the plane only: hidden behind the entrance, whole out of the exit.
-        if (reverse.sidedness() == com.skyeshade.skyesight.api.PortalSidedness.FRONT_ONLY) {
-            regions.add(List.of(plane(endpoint, side, camera, pose.last().pose())));
-            return regions;
-        }
         var shape = reverse.aperture();
         double w = endpoint.width(), h = endpoint.height();
+        // A one-sided endpoint sits on a surface. Clip to its whole rectangle rather than the mask's shape, with some
+        // slack, so a horse's head through the narrow top of an oval comes out whole; but not at the bare plane,
+        // which would also pull through whatever presses into the wall beside the opening.
+        if (reverse.sidedness() == com.skyeshade.skyesight.api.PortalSidedness.FRONT_ONLY) {
+            regions.add(opening(endpoint, side, camera, pose, -w / 2 - FRONT_ONLY_SLACK, w / 2 + FRONT_ONLY_SLACK,
+                    -h / 2 - FRONT_ONLY_SLACK, h / 2 + FRONT_ONLY_SLACK));
+            return regions;
+        }
         for (var rect : shape.rectangles())
             regions.add(opening(endpoint, side, camera, pose,
                     -w / 2 + rect.left() * w, -w / 2 + rect.right() * w,
