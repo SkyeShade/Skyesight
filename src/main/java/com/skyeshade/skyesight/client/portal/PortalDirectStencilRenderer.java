@@ -7,6 +7,7 @@ import com.skyeshade.skyesight.api.PortalRenderSettings;
 import com.skyeshade.skyesight.api.internal.RegisteredPortalView;
 import com.skyeshade.skyesight.api.SkyesightClipPlane;
 import com.skyeshade.skyesight.api.SkyesightPortalApi;
+import com.skyeshade.skyesight.client.compat.iris.SkyesightIrisCompat;
 import com.skyeshade.skyesight.client.render.MainTerrainStateSnapshot;
 import com.skyeshade.skyesight.client.render.PortalSecondaryWorldRenderer;
 import com.skyeshade.skyesight.client.render.SecondaryParticlePass;
@@ -616,6 +617,7 @@ public final class PortalDirectStencilRenderer {
     private static final PortalSkyCaptureManager PORTAL_SKY_CAPTURE_MANAGER = new PortalSkyCaptureManager();
     private static volatile int portalMaskFrameId = -1;
     private static volatile boolean stencilSurvivedToLateStage;
+    private static boolean drawingAfterShaderPack;
 
     private PortalDirectStencilRenderer() {}
 
@@ -629,13 +631,70 @@ public final class PortalDirectStencilRenderer {
             return;
         }
 
+        boolean afterShaderPack = SkyesightIrisCompat.shouldDrawPortalsAfterShaderPack();
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
-            onPortalSkyAfterSkyStage(event);
+            if (!afterShaderPack) onPortalSkyAfterSkyStage(event);
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
-            onPortalStencilMaskWorldStage(event);
+            if (!afterShaderPack) onPortalStencilMaskWorldStage(event);
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            if (afterShaderPack) {
+                renderAllStagesAfterShaderPack(event);
+                return;
+            }
             updateCrossDimPortalStorage(Minecraft.getInstance(), event.getCamera());
             onPortalDirectLateStage(event);
+        }
+    }
+
+    /**
+     * Under an Iris shader pack the world stages draw into the pack's own targets with the pack's programs, and the
+     * pack's final composite replaces the main target's colour when LevelRenderer.renderLevel returns. NeoForge fires
+     * AFTER_LEVEL from GameRenderer just after that, on the composited main target, whose depth is still the scene's
+     * (Iris shares the main depth texture). So every portal stage runs here instead, with Iris stood aside: the sky
+     * capture, the stencil mask (depth tested against the real scene, so blocks and the hand in front stay in front)
+     * and the far side, all in plain vanilla.
+     */
+    private static void renderAllStagesAfterShaderPack(RenderLevelStageEvent event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        try (var vanilla = SkyesightIrisCompat.useVanillaPipeline()) {
+            if (!vanilla.active()) {
+                return;
+            }
+            RenderSystem.backupProjectionMatrix();
+            drawingAfterShaderPack = true;
+            try {
+                minecraft.getMainRenderTarget().bindWrite(true);
+                RenderSystem.setProjectionMatrix(new Matrix4f(event.getProjectionMatrix()), VertexSorting.DISTANCE_TO_ORIGIN);
+                RenderSystem.getModelViewStack().pushMatrix();
+                RenderSystem.getModelViewStack().identity();
+                RenderSystem.applyModelViewMatrix();
+                RenderSystem.enableDepthTest();
+                RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                RenderSystem.depthMask(true);
+                RenderSystem.colorMask(true, true, true, true);
+                RenderSystem.disableBlend();
+                onPortalSkyAfterSkyStage(event);
+                minecraft.getMainRenderTarget().bindWrite(true);
+                // Same state as AFTER_BLOCK_ENTITIES: LevelRenderer carries the camera rotation on the model-view
+                // stack during the world stages, while the AFTER_SKY and AFTER_LEVEL stages see it empty.
+                RenderSystem.getModelViewStack().pushMatrix();
+                RenderSystem.getModelViewStack().mul(event.getModelViewMatrix());
+                RenderSystem.applyModelViewMatrix();
+                try {
+                    onPortalStencilMaskWorldStage(event);
+                } finally {
+                    RenderSystem.getModelViewStack().popMatrix();
+                    RenderSystem.applyModelViewMatrix();
+                }
+                updateCrossDimPortalStorage(minecraft, event.getCamera());
+                onPortalDirectLateStage(event);
+            } finally {
+                drawingAfterShaderPack = false;
+                RenderSystem.getModelViewStack().popMatrix();
+                RenderSystem.applyModelViewMatrix();
+                RenderSystem.restoreProjectionMatrix();
+                minecraft.getMainRenderTarget().bindWrite(true);
+            }
         }
     }
 
@@ -693,7 +752,10 @@ public final class PortalDirectStencilRenderer {
             );
         }
 
-        PORTAL_SKY_CAPTURE_MANAGER.captureMainCameraCopy(minecraft, event);
+        if (!drawingAfterShaderPack) {
+            // After a shader pack's composite the main target holds the finished frame, not just sky.
+            PORTAL_SKY_CAPTURE_MANAGER.captureMainCameraCopy(minecraft, event);
+        }
     }
 
     private static void capturePortalCameraSkyForInstance(
