@@ -19,7 +19,7 @@ public final class SkyesightDimensionMetadataEvents {
             // so cameras and portals need neither a guessed type ID nor a chunk request first.
             for (var level : player.server.getAllLevels()) {
                 PacketDistributor.sendToPlayer(player, new SkyesightDimensionMetadataPayload(
-                        level.dimension(), level.dimensionTypeRegistration()));
+                        level.dimension(), level.dimensionTypeRegistration(), level.isFlat()));
             }
         }
     }

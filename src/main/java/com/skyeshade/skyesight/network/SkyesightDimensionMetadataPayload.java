@@ -12,9 +12,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
 
-/** Authoritative level identity, independent of chunk/watch initialization. */
+/**
+ * Authoritative level identity, independent of chunk/watch initialization. {@code flat} is the level's superflat
+ * flag, which puts vanilla's sky horizon at the bottom of the world instead of y=63.
+ */
 public record SkyesightDimensionMetadataPayload(
-        ResourceKey<Level> dimension, Holder<DimensionType> dimensionType
+        ResourceKey<Level> dimension, Holder<DimensionType> dimensionType, boolean flat
 ) implements CustomPacketPayload {
     public static final Type<SkyesightDimensionMetadataPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(Skyesight.MODID, "dimension_metadata"));
@@ -27,12 +30,14 @@ public record SkyesightDimensionMetadataPayload(
 
     private static SkyesightDimensionMetadataPayload read(RegistryFriendlyByteBuf buffer) {
         return new SkyesightDimensionMetadataPayload(
-                ResourceKey.create(Registries.DIMENSION, buffer.readResourceLocation()), TYPE_CODEC.decode(buffer));
+                ResourceKey.create(Registries.DIMENSION, buffer.readResourceLocation()), TYPE_CODEC.decode(buffer),
+                buffer.readBoolean());
     }
 
     private static void write(RegistryFriendlyByteBuf buffer, SkyesightDimensionMetadataPayload payload) {
         buffer.writeResourceLocation(payload.dimension().location());
         TYPE_CODEC.encode(buffer, payload.dimensionType());
+        buffer.writeBoolean(payload.flat());
     }
 
     @Override

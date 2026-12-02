@@ -21,6 +21,7 @@ import java.util.Map;
 @EventBusSubscriber(modid = Skyesight.MODID, value = Dist.CLIENT)
 public final class SkyesightClientDimensionMetadata {
     private static final Map<ResourceKey<Level>, Holder<DimensionType>> TYPES = new HashMap<>();
+    private static final Map<ResourceKey<Level>, Boolean> FLAT = new HashMap<>();
     private static final Map<ResourceKey<Level>, Long> LAST_WARNING = new HashMap<>();
     private static ClientPacketListener owner;
 
@@ -31,6 +32,7 @@ public final class SkyesightClientDimensionMetadata {
         if (connection == null) return;
         bind(connection);
         TYPES.put(payload.dimension(), payload.dimensionType());
+        FLAT.put(payload.dimension(), payload.flat());
         LAST_WARNING.remove(payload.dimension());
     }
 
@@ -50,9 +52,22 @@ public final class SkyesightClientDimensionMetadata {
         return type;
     }
 
+    /**
+     * Whether the server's level is superflat. Without word from the server, the dimension the player stands in
+     * answers for itself (its horizon is the bottom of the world when flat); any other dimension counts as not flat.
+     */
+    public static boolean isFlat(ResourceKey<Level> dimension) {
+        Boolean flat = FLAT.get(dimension);
+        if (flat != null) return flat;
+        var level = Minecraft.getInstance().level;
+        return level != null && level.dimension() == dimension
+                && level.getLevelData().getHorizonHeight(level) == level.getMinBuildHeight();
+    }
+
     private static void bind(ClientPacketListener connection) {
         if (owner != connection) {
             TYPES.clear();
+            FLAT.clear();
             LAST_WARNING.clear();
             owner = connection;
         }
