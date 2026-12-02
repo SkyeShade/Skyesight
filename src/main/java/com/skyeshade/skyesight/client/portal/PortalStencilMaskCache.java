@@ -5,6 +5,7 @@ import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.SkyesightDebugConfig;
 import com.skyeshade.skyesight.api.PortalStencilMask;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.metadata.animation.AnimationMetadataSection;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 
@@ -72,6 +73,13 @@ public final class PortalStencilMaskCache {
         try (InputStream input = resource.get().open(); NativeImage image = NativeImage.read(input)) {
             int width = image.getWidth();
             int height = image.getHeight();
+            // An animated texture is a strip of frames; the mask is its first frame.
+            var animation = resource.get().metadata().getSection(AnimationMetadataSection.SERIALIZER);
+            if (animation.isPresent()) {
+                var frame = animation.get().calculateFrameSize(width, height);
+                width = Math.min(width, frame.width());
+                height = Math.min(height, frame.height());
+            }
             if (width <= 0 || height <= 0) {
                 warnOnce(texture, "invalid-size " + width + "x" + height);
                 return null;

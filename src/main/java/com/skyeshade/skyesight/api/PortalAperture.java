@@ -2,6 +2,7 @@ package com.skyeshade.skyesight.api;
 
 import com.skyeshade.skyesight.portal.PortalCollisionMath;
 import com.skyeshade.skyesight.portal.PortalTraversalMath;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -13,8 +14,17 @@ import java.util.List;
 /**
  * Immutable binary grid. Rows run top to bottom; columns run source-local left to right.
  * '#' is open, '.' is closed. Adjacent open cells have no internal collision boundary.
+ * <p>
+ * An aperture can also follow a texture ({@link #texture}): each client loads it from its own resources and draws the
+ * view through its alpha. The grid is still what crossing and collision use, and what a client draws through if it
+ * lacks the texture.
  */
-public record PortalAperture(List<String> rows) {
+public record PortalAperture(List<String> rows, ResourceLocation texture) {
+    /** A grid aperture with no texture. */
+    public PortalAperture(List<String> rows) {
+        this(rows, null);
+    }
+
     public record Bound(PortalAperture shape, PortalEndpoint endpoint) implements Predicate<Vec3> {
         @Override
         public boolean test(Vec3 local) {
@@ -56,6 +66,19 @@ public record PortalAperture(List<String> rows) {
 
     public static PortalAperture grid(String... rows) {
         return new PortalAperture(List.of(rows));
+    }
+
+    /**
+     * A view shaped like a texture: pixels with any alpha are open. Stretched over the endpoint as seen from the front,
+     * top row at the top; an animated texture uses its first frame. Crossing treats it as the whole rectangle.
+     */
+    public static PortalAperture texture(ResourceLocation texture) {
+        return new PortalAperture(List.of("#"), java.util.Objects.requireNonNull(texture));
+    }
+
+    /** A copy that draws through {@code texture} on clients and keeps this grid for crossing. */
+    public PortalAperture withTexture(ResourceLocation texture) {
+        return new PortalAperture(rows, texture);
     }
 
     /**

@@ -69,6 +69,29 @@ public record PortalEndpoint(
         return of(id, Level.OVERWORLD, center, facing, width, height);
     }
 
+    /**
+     * An endpoint lying flat on a surface, the way a portal gun puts one on a wall, floor or ceiling.
+     * {@code normal} points out of the surface, towards whoever looks into it; {@code up} is the direction of
+     * the endpoint's top edge and must lie in the surface.
+     */
+    public static PortalEndpoint onSurface(String id, ResourceKey<Level> dimension, Vec3 center,
+                                           Direction normal, Direction up, float width, float height) {
+        if (normal == null || up == null || normal.getAxis() == up.getAxis()) {
+            throw new IllegalArgumentException("Portal endpoint up must be perpendicular to its normal");
+        }
+        return new PortalEndpoint(id, dimension, center, normal.getOpposite(), rotationFor(normal, up), width, height);
+    }
+
+    /** The rotation of an endpoint whose front faces {@code normal} with its top edge towards {@code up}. */
+    public static Quaternionf rotationFor(Direction normal, Direction up) {
+        var n = normal.step();
+        var u = up.step();
+        var right = new org.joml.Vector3f(u).cross(n);
+        // Columns are the endpoint's local x (right), y (up) and z (normal) in world space.
+        return new org.joml.Matrix3f(right.x, right.y, right.z, u.x, u.y, u.z, n.x, n.y, n.z)
+                .getNormalizedRotation(new Quaternionf());
+    }
+
     public PortalEndpoint size(float width, float height) {
         return new PortalEndpoint(this.id, this.dimension, this.center, this.facing, this.rotation, width, height);
     }

@@ -119,7 +119,16 @@ public final class TraversalPortalClient {
                         new Vec3(box.minX,box.minY,box.minZ),new Vec3(box.maxX,box.maxY,box.maxZ));
             }
         });
-    } public static void receive(SkyesightTraversalPayload message) { installCollisionAccess(); UUID owner = message.owner();
+    }
+    /** A texture aperture draws through its texture when this client has it, and through its grid otherwise. */
+    private static PortalStencilMask stencil(PortalAperture aperture) {
+        if (aperture.texture() != null) {
+            var mask = PortalStencilMask.alphaBinary(SkyesightApertureTextures.resolve(aperture.texture()));
+            if (com.skyeshade.skyesight.client.portal.PortalStencilMaskCache.get(mask) != null) return mask;
+        }
+        return PortalStencilMask.aperture(aperture);
+    }
+    public static void receive(SkyesightTraversalPayload message) { installCollisionAccess(); UUID owner = message.owner();
         String a = SkyesightTraversalPayload.portalId(owner, true), b = SkyesightTraversalPayload.portalId(owner, false);
         if (message.action() == SkyesightTraversalPayload.DEFINE) {
             if (message.revision() <= REVISIONS.getOrDefault(owner, -1L)) return;
@@ -132,8 +141,8 @@ public final class TraversalPortalClient {
             var settings = message.settings();
             DEFINITIONS.put(owner,settings);
             SkyesightPortalApi.registerPortalPair(a, message.a(), b, message.b(),
-                    settings.renderA().withStencilMask(PortalStencilMask.aperture(settings.apertureA())),
-                    settings.renderB().withStencilMask(PortalStencilMask.aperture(settings.apertureB())),
+                    settings.renderA().withStencilMask(stencil(settings.apertureA())),
+                    settings.renderB().withStencilMask(stencil(settings.apertureB())),
                     true,settings.directionality().allows(false),settings.sourceTag(),true,settings.renderBackface());
             PlayerPerspectiveViews.remove(a);
             PlayerPerspectiveViews.remove(b);
