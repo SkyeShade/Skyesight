@@ -177,6 +177,10 @@ public final class PortalDirectStencilRenderer {
             if (settings == null || !settings.enabled() || !settings.rendersView() || !view.active()) {
                 continue;
             }
+            // A mod still opening its portal (see SkyesightPortalOpenings) wants nothing drawn yet.
+            if (PairViewOpenings.opening(view.id()) <= 0F) {
+                continue;
+            }
             if (hasInvalidRegisteredStencilRef(view)) {
                 storeVisibilityState(view.id(), PortalFrameVisibilityState.noContent(view.id()));
                 continue;
@@ -358,8 +362,13 @@ public final class PortalDirectStencilRenderer {
         }
         context.setViewId(view.id());
         DebugPortalRenderConfig config = renderConfigFromSettings(view);
+        // The mask follows the entrance frame, so an endpoint that is still opening draws a smaller view.
+        PortalFrame entrance = portalFrame(view.source());
+        float opening = PairViewOpenings.opening(view.id());
+        if (opening < 1F) entrance = new PortalFrame(entrance.position(), entrance.rotation(),
+                entrance.width() * opening, entrance.height() * opening, entrance.exactSeam());
         PortalRenderView renderView = new PortalRenderView(
-                portalFrame(view.source()),
+                entrance,
                 portalFrame(view.target()),
                 context,
                 config
