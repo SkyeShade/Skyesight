@@ -34,7 +34,9 @@ public final class SkyesightVisualWorldManager {
             if (!world.isClosed()) {
                 activeViews++;
                 visualEntities += world.entityStore().size();
-                visualBlockEntities += world.chunkReceiver().countBlockEntities();
+                // Only the debug summary reads this count.
+                if (SkyesightDebugConfig.WATCH_DEBUG || SkyesightDebugConfig.VERBOSE_RENDER || SkyesightDebugConfig.VERBOSE_ENTITY)
+                    visualBlockEntities += world.chunkReceiver().countBlockEntities();
                 SkyesightVisualWorld.TickStats tickStats = world.tick(entry.getKey());
                 visualEntitiesClientTicked += tickStats.visualEntitiesClientTicked();
                 visualBlockEntitiesClientTicked += tickStats.visualBlockEntitiesClientTicked();

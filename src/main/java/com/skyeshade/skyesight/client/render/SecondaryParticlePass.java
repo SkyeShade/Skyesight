@@ -362,7 +362,7 @@ public final class SecondaryParticlePass {
                 visualParticleByParticle.put(renderParticle, particle);
                 particleCreatedThisFrame.put(renderParticle, createdThisFrame);
 
-                if (sample.length() < 240) {
+                if (sample.length() < 240 && (SkyesightDebugConfig.WATCH_DEBUG || SkyesightDebugConfig.VERBOSE_RENDER)) {
                     if (sample.length() > 0) {
                         sample.append(';');
                     }

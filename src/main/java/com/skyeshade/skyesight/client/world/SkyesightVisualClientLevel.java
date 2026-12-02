@@ -119,6 +119,31 @@ public final class SkyesightVisualClientLevel extends ClientLevel {
         return this.skyesightLastEnvironmentUpdateMillis;
     }
 
+    // Fog and sky colour each blend 216 biome samples, several times a frame per view, and every sample here
+    // was a chunk lookup. Biomes of a loaded chunk barely change, so remember them for a while.
+    private final it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<Holder<net.minecraft.world.level.biome.Biome>> noiseBiomes =
+            new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<>();
+    private long noiseBiomesClearedAt = System.nanoTime();
+
+    @Override
+    public Holder<net.minecraft.world.level.biome.Biome> getNoiseBiome(int quartX, int quartY, int quartZ) {
+        long now = System.nanoTime();
+        if (now - noiseBiomesClearedAt > 10_000_000_000L || noiseBiomes.size() > 65_536) {
+            noiseBiomes.clear();
+            noiseBiomesClearedAt = now;
+        }
+        long key = BlockPos.asLong(quartX, quartY, quartZ);
+        var cached = noiseBiomes.get(key);
+        if (cached != null) return cached;
+        var chunk = getChunk(net.minecraft.core.QuartPos.toSection(quartX), net.minecraft.core.QuartPos.toSection(quartZ),
+                net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false);
+        // Not received yet: answer without remembering, so the real biome shows once it arrives.
+        if (chunk == null) return super.getNoiseBiome(quartX, quartY, quartZ);
+        var biome = chunk.getNoiseBiome(quartX, quartY, quartZ);
+        noiseBiomes.put(key, biome);
+        return biome;
+    }
+
     private static float approach(float value, float target, float step) {
         if (value < target) {
             return Math.min(target, value + step);

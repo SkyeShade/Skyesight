@@ -174,7 +174,8 @@ public final class SkyesightVisualEntity {
 
         this.entity.setPos(position);
         this.entity.setDeltaMovement(this.deltaMovement);
-        this.entity.setOnGround(this.onGround);
+        // setOnGround runs a supporting-block collision query each call; this runs up to three times a frame.
+        if (this.entity.onGround() != this.onGround) this.entity.setOnGround(this.onGround);
         this.entity.fallDistance = this.fallDistance;
         Vec3 previousPosition = position; // Already sampled at render time; avoid a second partial-tick interpolation.
         this.entity.xOld = previousPosition.x();
