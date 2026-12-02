@@ -57,6 +57,8 @@
     "client.CameraInvoker",
     "client.OptionsSecondaryViewDistanceMixin",
     "client.ClientLevelParticleCaptureMixin",
+    "client.ClientLevelSkyColorSampleCacheMixin",
+    "client.FogRendererColorSampleCacheMixin",
     "client.ClientLevelDisplayTickInvoker",
     "client.LivingEntityParticleDataAccessor",
     "client.ClientLevelPortalEntityRenderContextMixin",

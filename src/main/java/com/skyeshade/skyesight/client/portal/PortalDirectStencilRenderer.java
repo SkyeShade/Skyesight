@@ -10,6 +10,7 @@ import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.client.compat.iris.SkyesightIrisCompat;
 import com.skyeshade.skyesight.client.render.MainTerrainStateSnapshot;
 import com.skyeshade.skyesight.client.render.PortalSecondaryWorldRenderer;
+import com.skyeshade.skyesight.client.render.fog.BiomeColorSampleCache;
 import com.skyeshade.skyesight.client.render.SecondaryParticlePass;
 import com.skyeshade.skyesight.client.render.SecondarySceneFrame;
 import com.skyeshade.skyesight.client.render.SecondarySceneRenderer;
@@ -644,18 +645,28 @@ public final class PortalDirectStencilRenderer {
 
         boolean afterShaderPack = SkyesightIrisCompat.shouldDrawPortalsAfterShaderPack();
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
-            if (!afterShaderPack) onPortalSkyAfterSkyStage(event);
+            if (!afterShaderPack) {
+                BiomeColorSampleCache.begin();
+                try {
+                    onPortalSkyAfterSkyStage(event);
+                } finally {
+                    BiomeColorSampleCache.end();
+                }
+            }
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             if (!afterShaderPack) onPortalStencilMaskWorldStage(event);
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            if (afterShaderPack) {
-                renderAllStagesAfterShaderPack(event);
-                return;
+            BiomeColorSampleCache.begin();
+            try {
+                if (afterShaderPack) {
+                    renderAllStagesAfterShaderPack(event);
+                    return;
+                }
+                updateCrossDimPortalStorage(Minecraft.getInstance(), event.getCamera());
+                onPortalDirectLateStage(event);
+            } finally {
+                BiomeColorSampleCache.end();
             }
-            updateCrossDimPortalStorage(Minecraft.getInstance(), event.getCamera());
-            onPortalDirectLateStage(event);
-        }
-    }
         }
     }
 
