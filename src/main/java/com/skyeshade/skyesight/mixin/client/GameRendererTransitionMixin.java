@@ -54,6 +54,9 @@ public abstract class GameRendererTransitionMixin {
     private void skyesight$presentWorld(CallbackInfo ci) {
         if (skyesight$physicalRendered) SecondaryTransition.afterWorldFrame();
         // Replace only world color. GameRenderer still renders the normal hand, overlays and GUI.
-        SecondaryTransition.present();
+        // Under an Iris shader pack this runs after the pack's composite; draw the scene in vanilla.
+        try (var ignored = com.skyeshade.skyesight.client.compat.iris.SkyesightIrisCompat.useVanillaPipeline()) {
+            SecondaryTransition.present();
+        }
     }
 }
