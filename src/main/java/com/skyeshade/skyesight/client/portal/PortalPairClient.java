@@ -78,6 +78,16 @@ public final class PortalPairClient {
         });
     }
 
+    /** A texture aperture draws through its texture when this client has it, and through its grid otherwise. */
+    private static PortalStencilMask stencil(com.skyeshade.skyesight.api.PortalAperture aperture) {
+        if (aperture.texture() != null) {
+            var mask = PortalStencilMask.alphaBinary(
+                    com.skyeshade.skyesight.api.client.SkyesightApertureTextures.resolve(aperture.texture()));
+            if (PortalStencilMaskCache.get(mask) != null) return mask;
+        }
+        return PortalStencilMask.aperture(aperture);
+    }
+
     public static void receive(SkyesightPortalPairPayload message) {
         UUID owner = message.owner();
         String a = SkyesightPortalPairPayload.portalId(owner, true), b = SkyesightPortalPairPayload.portalId(owner, false);
@@ -94,8 +104,8 @@ public final class PortalPairClient {
                     && old.settings.withEntitySplicing(settings.entitySplicing()).withInteraction(settings.interaction())
                     .equals(settings)) return;
             PortalViews.registerPortalPair(a, message.a(), b, message.b(),
-                    settings.renderA().withStencilMask(PortalStencilMask.aperture(settings.apertureA())),
-                    settings.renderB().withStencilMask(PortalStencilMask.aperture(settings.apertureB())),
+                    settings.renderA().withStencilMask(stencil(settings.apertureA())),
+                    settings.renderB().withStencilMask(stencil(settings.apertureB())),
                     true, settings.directionality().allows(false), settings.sourceTag(), true, settings.renderBackface());
             return;
         } else if (message.action() == SkyesightPortalPairPayload.REMOVE) {

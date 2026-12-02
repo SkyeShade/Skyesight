@@ -8,8 +8,8 @@ file names below are Fraghalma's.
 
 - Lite is based on full Skyesight 1.1.7. If you're on 1.1.8 for Sodium 0.8, lite doesn't run on Sodium 0.8 yet;
   stay on Sodium 0.6.
-- The jar is `skyesight-1.1.7-lite.jar` and the mod id is still `skyesight`. Server and clients all need lite:
-  the network protocol is `19-lite` and won't talk to full Skyesight.
+- The jar is `skyesight-1.2.0-lite.jar` and the mod id is still `skyesight`. Server and clients all need lite:
+  the network protocol is `20-lite` and won't talk to full Skyesight.
 - Nothing crosses in lite. If your design relies on players walking through a portal, lite won't do that for
   you; you'd have to move them yourself, for example with your own trigger and `teleportTo`. Fraghalma's Decay
   gameplay portals become windows.
@@ -135,7 +135,7 @@ equivalent in `api.client`.
 
 ## Checklist for Fraghalma
 
-1. Point the build at `skyesight-1.1.7-lite.jar` (Fraghalma's `libs/` and `skyesight_version`), and use Sodium
+1. Point the build at `skyesight-1.2.0-lite.jar` (Fraghalma's `libs/` and `skyesight_version`), and use Sodium
    0.6 in dev runs.
 2. Change the moved imports in the 8 client files listed above.
 3. Remove `.behavior(PortalBehavior.TRAVERSABLE)` from `DecayPortalDescriptor` and the behaviour assertion from

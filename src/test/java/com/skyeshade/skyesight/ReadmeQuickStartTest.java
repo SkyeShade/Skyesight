@@ -31,6 +31,19 @@ class ReadmeQuickStartTest {
         SkyesightPortalApi.register(server, gardenWindow());
     }
 
+    // A texture-shaped opening.
+    static PortalDefinition ovalWindow(PortalDefinition window) {
+        return window.toBuilder()
+                .aperture(PortalAperture.texture(ResourceLocation.parse("mymod:block/portal_mask")))
+                .build();
+    }
+
+    // Floors and ceilings.
+    static PortalEndpoint floorEndpoint() {
+        return PortalEndpoint.onSurface("blue", Level.OVERWORLD, new Vec3(4.5, 64.01, 7.0),
+                Direction.UP, Direction.NORTH, 1, 2);
+    }
+
     // A one-sided window set into a wall.
     static PortalDefinition wallWindow(PortalDefinition window) {
         return window.toBuilder()

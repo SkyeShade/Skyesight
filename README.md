@@ -16,7 +16,7 @@ same; lite is built from full Skyesight 1.1.7.
 - Works without Sodium. With Sodium, it's built and tested against 0.6.x (0.6.13). Sodium 0.8 is not supported
   yet: lite branched off before the 0.8 work in full Skyesight 1.1.8.
 - Client and server both need it, and the server's copy must be lite too. Lite's network protocol is
-  `19-lite`, so a lite client won't connect to a full Skyesight server or the other way round.
+  `20-lite`, so a lite client won't connect to a full Skyesight server or the other way round.
 
 ## Depending on it
 
@@ -27,7 +27,7 @@ With the jar in your project's `libs/`:
 
 ```groovy
 dependencies {
-    implementation files("libs/skyesight-1.1.7-lite.jar")
+    implementation files("libs/skyesight-1.2.0-lite.jar")
 }
 ```
 
@@ -38,8 +38,8 @@ repositories {
     flatDir { dirs 'libs'; content { includeModule('com.skyeshade', 'skyesight') } }
 }
 dependencies {
-    implementation files("libs/skyesight-1.1.7-lite.jar")
-    jarJar("com.skyeshade:skyesight:1.1.7-lite") { version { strictly "[1.1.7-lite]" } }
+    implementation files("libs/skyesight-1.2.0-lite.jar")
+    jarJar("com.skyeshade:skyesight:1.2.0-lite") { version { strictly "[1.2.0-lite]" } }
 }
 ```
 
@@ -95,6 +95,35 @@ PortalDefinition round = window.toBuilder()
                 "#####",
                 ".###."))
         .build();
+```
+
+### A texture-shaped opening
+
+An aperture can follow a texture instead: pixels with any alpha are open. Each client loads it from its own
+resources, so a resource pack that reshapes the texture reshapes the opening, and an animated texture uses its
+first frame.
+
+```java
+PortalDefinition oval = window.toBuilder()
+        .aperture(PortalAperture.texture(ResourceLocation.parse("mymod:block/portal_mask")))
+        .build();
+```
+
+If only the client knows which texture to use (it's picked by a client-side variant, say), register any key in
+your namespace on the server and turn it into a texture on the client:
+
+```java
+SkyesightApertureTextures.register("mymod", key -> MyVariants.maskFor(key));
+```
+
+### Floors and ceilings
+
+`PortalEndpoint.onSurface` places an endpoint flat on a wall, floor or ceiling: the direction its front faces
+(out of the surface) and the direction its top edge points.
+
+```java
+PortalEndpoint floor = PortalEndpoint.onSurface("blue", Level.OVERWORLD, new Vec3(4.5, 64.01, 7.0),
+        Direction.UP, Direction.NORTH, 1, 2);
 ```
 
 ### Entity splicing

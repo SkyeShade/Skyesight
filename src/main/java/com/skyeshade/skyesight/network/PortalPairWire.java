@@ -31,6 +31,7 @@ final class PortalPairWire {
     static void shape(RegistryFriendlyByteBuf b, PortalAperture a) {
         b.writeVarInt(a.rows().size());
         a.rows().forEach(r -> b.writeUtf(r, 64));
+        b.writeNullable(a.texture(), (buf, texture) -> buf.writeResourceLocation(texture));
     }
 
     static PortalAperture shape(RegistryFriendlyByteBuf b) {
@@ -38,7 +39,7 @@ final class PortalPairWire {
         if (count < 1 || count > 64) throw new IllegalArgumentException("Invalid aperture rows");
         var rows = new ArrayList<String>();
         for (int i = 0; i < count; i++) rows.add(b.readUtf(64));
-        return new PortalAperture(rows);
+        return new PortalAperture(rows, b.readNullable(buf -> buf.readResourceLocation()));
     }
 
     static void render(RegistryFriendlyByteBuf b, PortalRenderSettings s) {
