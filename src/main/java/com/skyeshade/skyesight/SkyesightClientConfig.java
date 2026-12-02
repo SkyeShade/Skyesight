@@ -17,7 +17,7 @@ public final class SkyesightClientConfig {
 
     public static final ModConfigSpec.BooleanValue ENABLE_PORTAL_FRUSTUM_CULLING = BUILDER
             .comment("When true, Skyesight skips rendering portal views whose portal aperture is outside the camera frustum/screen.")
-            .define("enablePortalFrustumCulling", false);
+            .define("enablePortalFrustumCulling", true);
 
     public static final ModConfigSpec.BooleanValue ENABLE_PORTAL_ENTITY_FRUSTUM_CULLING = BUILDER
             .comment("When true, Skyesight culls entities outside the portal view frustum before rendering them through portals. Improves performance, but can be disabled if entities disappear near portal edges.")

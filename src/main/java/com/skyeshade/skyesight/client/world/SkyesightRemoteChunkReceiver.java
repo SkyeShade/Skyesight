@@ -236,7 +236,7 @@ public final class SkyesightRemoteChunkReceiver {
             LevelChunk chunk = this.level.getChunkSource().getChunk(chunkPos.x, chunkPos.z, false);
 
             if (chunk != null) {
-                count += chunk.getBlockEntitiesPos().size();
+                count += chunk.getBlockEntities().size();
             }
         }
         return count;
@@ -377,12 +377,15 @@ public final class SkyesightRemoteChunkReceiver {
                 continue;
             }
 
-            for (BlockPos blockEntityPos : chunk.getBlockEntitiesPos()) {
-                BlockEntity blockEntity = this.level.getBlockEntity(blockEntityPos);
-
+            // Most chunks have none; a ticker may add or remove block entities, so tick a copy.
+            if (chunk.getBlockEntities().isEmpty()) {
+                continue;
+            }
+            for (BlockEntity blockEntity : java.util.List.copyOf(chunk.getBlockEntities().values())) {
                 if (blockEntity == null || blockEntity.isRemoved()) {
                     continue;
                 }
+                BlockPos blockEntityPos = blockEntity.getBlockPos();
 
                 BlockState state = this.level.getBlockState(blockEntityPos);
 

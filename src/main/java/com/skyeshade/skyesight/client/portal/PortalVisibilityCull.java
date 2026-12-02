@@ -698,11 +698,19 @@ public final class PortalVisibilityCull {
         }
     }
 
+    // Diagnostic strings for each visibility check cost several String.format calls per portal per frame;
+    // only build them while render debugging is on.
+    private static boolean diagnosticText() {
+        return com.skyeshade.skyesight.SkyesightDebugConfig.VERBOSE_RENDER;
+    }
+
     private static String format(Vector3f value) {
+        if (!diagnosticText()) return "-";
         return String.format(Locale.ROOT, "%.3f,%.3f,%.3f", value.x(), value.y(), value.z());
     }
 
     private static String formatVec(Vec3 point) {
+        if (!diagnosticText()) return "-";
         if (point == null) {
             return "-";
         }
@@ -710,6 +718,7 @@ public final class PortalVisibilityCull {
     }
 
     private static String formatCornerDots(double[] dots) {
+        if (!diagnosticText()) return "-";
         if (dots.length <= 1) {
             return "-";
         }
@@ -724,6 +733,7 @@ public final class PortalVisibilityCull {
     }
 
     private static String formatVecs(Vec3[] points) {
+        if (!diagnosticText()) return "-";
         if (points == null || points.length == 0) {
             return "-";
         }
@@ -748,6 +758,7 @@ public final class PortalVisibilityCull {
     }
 
     private static String formatAabb(AABB value) {
+        if (!diagnosticText()) return "-";
         if (value == null) {
             return "-";
         }
@@ -764,6 +775,7 @@ public final class PortalVisibilityCull {
     }
 
     private static String formatClip(Vector4f[] clip) {
+        if (!diagnosticText()) return "-";
         StringBuilder builder = new StringBuilder();
         for (int i = 0; i < clip.length; i++) {
             if (i > 0) {
@@ -776,6 +788,7 @@ public final class PortalVisibilityCull {
     }
 
     private static String formatClipPoint(Vector4f[] clip, int index) {
+        if (!diagnosticText()) return "-";
         if (clip == null || index < 0 || index >= clip.length || clip[index] == null) {
             return "-";
         }
@@ -784,6 +797,7 @@ public final class PortalVisibilityCull {
     }
 
     private static String formatNdc(Vector4f[] clip) {
+        if (!diagnosticText()) return "-";
         StringBuilder builder = new StringBuilder();
         for (int i = 0; i < clip.length; i++) {
             if (i > 0) {

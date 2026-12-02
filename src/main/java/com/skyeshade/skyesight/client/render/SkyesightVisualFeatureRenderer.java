@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -80,24 +81,22 @@ public final class SkyesightVisualFeatureRenderer {
                     minecraft.hitResult
             );
 
+            int cameraChunkX = SectionPos.blockToSectionCoord(cameraPos.x);
+            int cameraChunkZ = SectionPos.blockToSectionCoord(cameraPos.z);
             chunkReceiver.forEachLoadedChunk(packed -> {
-                ChunkPos chunkPos = new ChunkPos(packed);
-                ChunkPos cameraChunk = new ChunkPos(BlockPos.containing(cameraPos));
-                if (Math.abs(chunkPos.x - cameraChunk.x) > chunkRadius || Math.abs(chunkPos.z - cameraChunk.z) > chunkRadius) return;
-                LevelChunk chunk = level.getChunkSource().getChunk(
-                        chunkPos.x,
-                        chunkPos.z,
-                        false
-                );
-                if (chunk == null) {
+                int chunkX = ChunkPos.getX(packed), chunkZ = ChunkPos.getZ(packed);
+                if (Math.abs(chunkX - cameraChunkX) > chunkRadius || Math.abs(chunkZ - cameraChunkZ) > chunkRadius) return;
+                LevelChunk chunk = level.getChunkSource().getChunk(chunkX, chunkZ, false);
+                if (chunk == null || chunk.getBlockEntities().isEmpty()) {
                     return;
                 }
 
-                for (BlockPos blockEntityPos : chunk.getBlockEntitiesPos()) {
-                    BlockEntity blockEntity = level.getBlockEntity(blockEntityPos);
+                // getBlockEntitiesPos() copies the keys into a new set; this runs per loaded chunk per frame.
+                for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
                     if (blockEntity == null || blockEntity.isRemoved()) {
                         continue;
                     }
+                    BlockPos blockEntityPos = blockEntity.getBlockPos();
 
                     if (!ClientHooks.isBlockEntityRendererVisible(
                             minecraft.getBlockEntityRenderDispatcher(), blockEntity, frustum)) continue;
