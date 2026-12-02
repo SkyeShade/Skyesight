@@ -106,12 +106,28 @@ public final class SkyesightVisualWorld implements AutoCloseable {
             int chunkRadius,
             boolean renderTranslucent
     ) {
+        renderTerrain(camera, frustum, null, null, modelMatrix, projectionMatrix, chunkRadius, renderTranslucent);
+    }
+
+    /** As above, with the view's frustum narrowed to its aperture ({@code null} for the whole screen). */
+    public void renderTerrain(
+            Camera camera,
+            Frustum frustum,
+            Frustum apertureFrustum,
+            Matrix4f apertureCullMatrix,
+            Matrix4f modelMatrix,
+            Matrix4f projectionMatrix,
+            int chunkRadius,
+            boolean renderTranslucent
+    ) {
         if (this.terrainBackend == null) {
             return;
         }
         this.terrainBackend.renderTerrain(
                 camera,
                 frustum,
+                apertureFrustum,
+                apertureCullMatrix,
                 modelMatrix,
                 projectionMatrix,
                 chunkRadius,

@@ -13,6 +13,7 @@ import com.skyeshade.skyesight.Skyesight;
 import com.skyeshade.skyesight.SkyesightDebugConfig;
 import com.skyeshade.skyesight.client.compat.iris.SkyesightIrisCompat;
 import com.skyeshade.skyesight.client.portal.DirectPortalProjectionMath;
+import com.skyeshade.skyesight.client.portal.PortalApertureScreenBounds;
 import com.skyeshade.skyesight.client.portal.PortalRenderCostAudit;
 import com.skyeshade.skyesight.client.portal.PortalRenderTargetBounds;
 import com.skyeshade.skyesight.client.portal.PortalRenderDebugStatus;
@@ -317,7 +318,8 @@ public final class PortalSecondaryWorldRenderer {
             boolean renderEntities,
             boolean renderBlockEntities,
             boolean renderParticles,
-            Runnable prepareOutput
+            Runnable prepareOutput,
+            PortalApertureScreenBounds apertureBounds
     ) {
         TextureTarget placeholder = getOrCreatePortalRenderTarget(
                 context,
@@ -359,6 +361,7 @@ public final class PortalSecondaryWorldRenderer {
                     portalInstanceId,
                     portalStencilRef
             );
+            restrictCullingToAperture(frame, apertureBounds);
             PortalCloudTerrainFrameDiagnostics.compareTerrainFrame(
                     entityWatchRegionId,
                     event.getRenderTick(),
@@ -422,6 +425,23 @@ public final class PortalSecondaryWorldRenderer {
             RenderSystem.enableCull();
             RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         }
+    }
+
+    /**
+     * Narrows the frame's culling to the screen rectangle its aperture covers. Only for direct stencil views, whose
+     * projection is the main camera's (cut at the exit plane): a pixel there shows what the same pixel of the main
+     * view shows through the portal, so the rectangle crops the view's own projection exactly.
+     */
+    public static void restrictCullingToAperture(SecondaryViewFrame frame, PortalApertureScreenBounds bounds) {
+        if (frame == null || bounds == null || !isDirectStencilProjectionMode()) {
+            return;
+        }
+        Matrix4f cullProjection = bounds.crop(frame.projectionMatrix());
+        Matrix4f modelView = frame.modelViewMatrix();
+        Frustum frustum = new Frustum(modelView, cullProjection);
+        Vec3 position = frame.camera().getPosition();
+        frustum.prepare(position.x(), position.y(), position.z());
+        frame.restrictCulling(frustum, new Matrix4f(cullProjection).mul(modelView));
     }
 
     public static SecondaryViewFrame createDirectPortalFrameForCapture(

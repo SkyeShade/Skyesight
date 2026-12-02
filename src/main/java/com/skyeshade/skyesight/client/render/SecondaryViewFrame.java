@@ -16,6 +16,8 @@ public final class SecondaryViewFrame {
     private final Matrix4f cullProjectionMatrix;
     private final Matrix4f baseProjectionMatrix;
     private final Frustum frustum;
+    private Frustum apertureFrustum;
+    private Matrix4f apertureCullMatrix;
     private final Diagnostics diagnostics = new Diagnostics();
 
     public SecondaryViewFrame(
@@ -82,6 +84,30 @@ public final class SecondaryViewFrame {
 
     public Frustum frustum() {
         return this.frustum;
+    }
+
+    /**
+     * The frustum to cull by: the view's frustum narrowed to the screen rectangle its aperture covers (and cut at
+     * the exit plane) when that is known, else {@link #frustum()}. Never pass it to
+     * {@code LevelRenderer.offsetFrustum}: its view axis can lie outside it, so the offset search would not end.
+     */
+    public Frustum cullFrustum() {
+        return this.apertureFrustum != null ? this.apertureFrustum : this.frustum;
+    }
+
+    /** The aperture-narrowed frustum, or {@code null} when the whole screen is used. */
+    public Frustum apertureFrustum() {
+        return this.apertureFrustum;
+    }
+
+    /** The clip matrix (projection times model-view) behind {@link #apertureFrustum()}, or {@code null}. */
+    public Matrix4f apertureCullMatrix() {
+        return this.apertureCullMatrix == null ? null : new Matrix4f(this.apertureCullMatrix);
+    }
+
+    void restrictCulling(Frustum apertureFrustum, Matrix4f apertureCullMatrix) {
+        this.apertureFrustum = apertureFrustum;
+        this.apertureCullMatrix = apertureCullMatrix == null ? null : new Matrix4f(apertureCullMatrix);
     }
 
     public Diagnostics diagnostics() {

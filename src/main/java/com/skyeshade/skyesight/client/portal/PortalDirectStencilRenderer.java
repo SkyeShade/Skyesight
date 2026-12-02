@@ -10,6 +10,7 @@ import com.skyeshade.skyesight.api.SkyesightPortalApi;
 import com.skyeshade.skyesight.client.compat.iris.SkyesightIrisCompat;
 import com.skyeshade.skyesight.client.render.MainTerrainStateSnapshot;
 import com.skyeshade.skyesight.client.render.PortalSecondaryWorldRenderer;
+import com.skyeshade.skyesight.client.render.fog.BiomeColorSampleCache;
 import com.skyeshade.skyesight.client.render.SecondaryParticlePass;
 import com.skyeshade.skyesight.client.render.SecondarySceneFrame;
 import com.skyeshade.skyesight.client.render.SecondarySceneRenderer;
@@ -89,6 +90,8 @@ import static com.skyeshade.skyesight.client.portal.DirectStencilPortalRenderCon
 
 public final class PortalDirectStencilRenderer {
     private static final DirectSkyMode DIRECT_SKY_MODE = DirectSkyMode.CLONED_VANILLA_CELESTIAL;
+    /** Cut each view's sky capture, sky composite, depth reset and culling to the screen rectangle of its aperture. */
+    private static final boolean APERTURE_SCREEN_BOUNDS = !Boolean.getBoolean("skyesight.fullScreenViews");
     private static final PortalSkyCaptureManager.Mode DIRECT_SKY_CAPTURE_MODE =
             PortalSkyCaptureManager.Mode.PORTAL_CAMERA_RENDER;
     private static final int DEFAULT_MAX_PENDING_PORTAL_BLOCK_UPDATE_CHUNKS = 256;
@@ -642,16 +645,28 @@ public final class PortalDirectStencilRenderer {
 
         boolean afterShaderPack = SkyesightIrisCompat.shouldDrawPortalsAfterShaderPack();
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
-            if (!afterShaderPack) onPortalSkyAfterSkyStage(event);
+            if (!afterShaderPack) {
+                BiomeColorSampleCache.begin();
+                try {
+                    onPortalSkyAfterSkyStage(event);
+                } finally {
+                    BiomeColorSampleCache.end();
+                }
+            }
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) {
             if (!afterShaderPack) onPortalStencilMaskWorldStage(event);
         } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
-            if (afterShaderPack) {
-                renderAllStagesAfterShaderPack(event);
-                return;
+            BiomeColorSampleCache.begin();
+            try {
+                if (afterShaderPack) {
+                    renderAllStagesAfterShaderPack(event);
+                    return;
+                }
+                updateCrossDimPortalStorage(Minecraft.getInstance(), event.getCamera());
+                onPortalDirectLateStage(event);
+            } finally {
+                BiomeColorSampleCache.end();
             }
-            updateCrossDimPortalStorage(Minecraft.getInstance(), event.getCamera());
-            onPortalDirectLateStage(event);
         }
     }
 
@@ -746,9 +761,12 @@ public final class PortalDirectStencilRenderer {
             return;
         }
 
+        // The main camera's sky only stands in for a view whose own capture is missing this frame.
+        boolean mainCopyNeeded = false;
         for (RegisteredRenderView view : activeRenderViews(minecraft.level.dimension(), event.getCamera(), "sky", event.getFrustum(), false)) {
             ResourceLocation viewId = view.definition().id();
             if (shouldSkipStickSkyCapture(view)) {
+                mainCopyNeeded = true;
                 continue;
             }
             capturePortalCameraSkyForInstance(
@@ -759,9 +777,13 @@ public final class PortalDirectStencilRenderer {
                     view.definition().target().dimension(),
                     view.renderView()
             );
+            PortalSkyCaptureManager.Capture capture = PORTAL_SKY_CAPTURE_MANAGER.capture(skyCaptureKey(viewId));
+            if (capture == null || !capture.validForFrame(event.getRenderTick())) {
+                mainCopyNeeded = true;
+            }
         }
 
-        if (!drawingAfterShaderPack) {
+        if (mainCopyNeeded && !drawingAfterShaderPack) {
             // After a shader pack's composite the main target holds the finished frame, not just sky.
             PORTAL_SKY_CAPTURE_MANAGER.captureMainCameraCopy(minecraft, event);
         }
@@ -815,6 +837,7 @@ public final class PortalDirectStencilRenderer {
                 "skyCapture:" + key + ":" + event.getRenderTick()
         );
 
+        PortalApertureScreenBounds aperture = apertureScreenBounds(event, event.getCamera(), instance.entrancePortal());
         PORTAL_SKY_CAPTURE_MANAGER.capturePortalCameraSky(
                 minecraft,
                 event,
@@ -828,7 +851,8 @@ public final class PortalDirectStencilRenderer {
                 PortalSecondaryWorldRenderer.directPortalProjectionFov(),
                 mainTarget == null ? 0 : mainTarget.width,
                 mainTarget == null ? 0 : mainTarget.height,
-                viewId, instance.renderConfig().terrainChunkRadius()
+                viewId, instance.renderConfig().terrainChunkRadius(),
+                aperture == null || mainTarget == null ? null : aperture.pixelRect(mainTarget.width, mainTarget.height)
         );
     }
 
@@ -1053,7 +1077,8 @@ public final class PortalDirectStencilRenderer {
             Matrix4f mainViewProjection,
             String beforeTerrainState,
             int directStencilBits,
-            int stencilRef
+            int stencilRef,
+            PortalApertureScreenBounds aperture
     ) {
         SecondaryViewFrame frame = PortalSecondaryWorldRenderer.createDirectPortalFrameForCapture(
                 instance.viewContext(),
@@ -1068,6 +1093,7 @@ public final class PortalDirectStencilRenderer {
                 new Matrix4f(event.getProjectionMatrix()),
                 "direct:" + skyCaptureKey(regionId) + ":cross-dim:" + compositeFrameId
         );
+        PortalSecondaryWorldRenderer.restrictCullingToAperture(frame, aperture);
 
         if (instance.renderConfig().renderEntities()) {
             CrossDimPortalViewUpdater.updateEntityWatchRegion(
@@ -1217,18 +1243,27 @@ public final class PortalDirectStencilRenderer {
                     exitRenderRotation,
                     projectionBasis
             );
-            renderDirectSkyIfEnabled(
-                    event,
-                    minecraft,
-                    instance,
-                    behaviorViewId,
-                    portalName,
-                    stencilRef,
-                    maskWrote,
-                    directPose,
-                    selectedRotation,
-                    mainViewProjection
-            );
+            PortalApertureScreenBounds aperture = apertureScreenBounds(event, mainCamera, instance.entrancePortal());
+            var mainTarget = minecraft.getMainRenderTarget();
+            int[] apertureScissor = aperture == null ? null : aperture.pixelRect(mainTarget.width, mainTarget.height);
+            // Full-screen passes behind the stencil only matter inside the rectangle of the aperture.
+            enableApertureScissor(apertureScissor);
+            try {
+                renderDirectSkyIfEnabled(
+                        event,
+                        minecraft,
+                        instance,
+                        behaviorViewId,
+                        portalName,
+                        stencilRef,
+                        maskWrote,
+                        directPose,
+                        selectedRotation,
+                        mainViewProjection
+                );
+            } finally {
+                disableApertureScissor(apertureScissor);
+            }
             boolean renderSkyInCurrentTarget = directSkyEnabledForTerrainFrame(behaviorViewId, instance);
             if (!viewNeedsDirectPostSkyPass(instance.renderConfig())) {
                 DIAGNOSTICS.directRenderSucceeded = true;
@@ -1241,7 +1276,12 @@ public final class PortalDirectStencilRenderer {
             }
             beginPortalStencilReadOrThrow(directStencilBits, stencilRef);
             if (!DIRECT_DISABLE_PORTAL_DEPTH_CLEAR) {
-                clearDirectPortalDepthIfEnabled();
+                enableApertureScissor(apertureScissor);
+                try {
+                    clearDirectPortalDepthIfEnabled();
+                } finally {
+                    disableApertureScissor(apertureScissor);
+                }
             } else {
                 DIAGNOSTICS.directPortalDepthClearRan = false;
             }
@@ -1300,7 +1340,8 @@ public final class PortalDirectStencilRenderer {
                             mainViewProjection,
                             "-",
                             directStencilBits,
-                            stencilRef
+                            stencilRef,
+                            aperture
                     );
                 } else {
                     String secondaryFrameKey = "direct:" + skyCaptureKey(behaviorViewId) + ":" + compositeFrameId;
@@ -1333,7 +1374,8 @@ public final class PortalDirectStencilRenderer {
                         instance.renderConfig().renderEntities() && !DIRECT_DISABLE_PORTAL_ENTITIES,
                         instance.renderConfig().renderBlockEntities() && !DIRECT_DISABLE_PORTAL_BLOCK_ENTITIES,
                         instance.renderConfig().renderParticles(),
-                        () -> beginPortalStencilReadOrThrow(directStencilBits, stencilRef)
+                        () -> beginPortalStencilReadOrThrow(directStencilBits, stencilRef),
+                        aperture
                     );
                     renderMainForegroundParticlesOverPortalIfEnabled(
                             event,
@@ -1611,7 +1653,11 @@ public final class PortalDirectStencilRenderer {
                     RenderSystem.setShader(GameRenderer::getPositionTexShader);
                     RenderSystem.setShaderTexture(0, captureTextureId);
                     RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-                    SecondaryPortalCompositePass.drawFullscreenTexture(captureTextureId);
+                    if (capture.screenRegion() != null) {
+                        SecondaryPortalCompositePass.drawScreenRegionTexture(captureTextureId, capture.screenRegion());
+                    } else {
+                        SecondaryPortalCompositePass.drawFullscreenTexture(captureTextureId);
+                    }
                     drainGlErrors();
                     drawn = true;
                 }
@@ -1641,6 +1687,35 @@ public final class PortalDirectStencilRenderer {
 
 
 
+
+    /**
+     * The screen rectangle the view's aperture covers this frame, or {@code null} for the whole screen. Uses the
+     * same projection and rotation the stencil mask is drawn with, so the mask lies inside it.
+     */
+    private static PortalApertureScreenBounds apertureScreenBounds(RenderLevelStageEvent event, Camera camera,
+                                                                   PortalFrame entrance) {
+        if (!APERTURE_SCREEN_BOUNDS || event == null || camera == null || entrance == null) {
+            return null;
+        }
+        var mainTarget = Minecraft.getInstance().getMainRenderTarget();
+        if (mainTarget == null) {
+            return null;
+        }
+        return PortalApertureScreenBounds.compute(event.getProjectionMatrix(), event.getModelViewMatrix(),
+                camera.getPosition(), entrance, mainTarget.width, mainTarget.height);
+    }
+
+    private static void enableApertureScissor(int[] rect) {
+        if (rect != null) {
+            RenderSystem.enableScissor(rect[0], rect[1], rect[2], rect[3]);
+        }
+    }
+
+    private static void disableApertureScissor(int[] rect) {
+        if (rect != null) {
+            RenderSystem.disableScissor();
+        }
+    }
 
     private static boolean directStencilReadOk(int stencilRef) {
         SecondaryPortalCompositePass.StencilResult stencil =

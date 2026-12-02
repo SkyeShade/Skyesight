@@ -780,6 +780,35 @@ public final class SecondaryPortalCompositePass {
         buffer.addVertex(matrix, centerX - size, centerY + size, z).setColor(red, green, blue, alpha);
     }
 
+    /**
+     * Draws a texture that holds the pixel region {x, y, width, height} (origin bottom left) of the main target back
+     * onto that region, texel for pixel.
+     */
+    public static void drawScreenRegionTexture(int colorTextureId, int[] region) {
+        Minecraft minecraft = Minecraft.getInstance();
+        int width = minecraft.getWindow().getWidth();
+        int height = minecraft.getWindow().getHeight();
+
+        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0.0F, width, height, 0.0F, -1.0F, 1.0F),
+                VertexSorting.ORTHOGRAPHIC_Z);
+        var modelViewStack = RenderSystem.getModelViewStack();
+        modelViewStack.identity();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.setShaderTexture(0, colorTextureId);
+
+        float left = region[0];
+        float right = region[0] + region[2];
+        float bottom = height - region[1];
+        float top = height - (region[1] + region[3]);
+        Matrix4f matrix = new Matrix4f();
+        var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        buffer.addVertex(matrix, left, bottom, 0.0F).setUv(0.0F, 0.0F);
+        buffer.addVertex(matrix, right, bottom, 0.0F).setUv(1.0F, 0.0F);
+        buffer.addVertex(matrix, right, top, 0.0F).setUv(1.0F, 1.0F);
+        buffer.addVertex(matrix, left, top, 0.0F).setUv(0.0F, 1.0F);
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
+    }
+
     public static void drawFullscreenTexture(int colorTextureId) {
         Minecraft minecraft = Minecraft.getInstance();
         int width = minecraft.getWindow().getWidth();

@@ -78,13 +78,22 @@ public final class PortalSkyCaptureManager {
         PORTAL_CAMERA_CLONED
     }
 
+    /**
+     * @param screenRegion {x, y, width, height} of the main target this capture shows, pixel for pixel, or
+     *                     {@code null} when it covers the whole main target
+     */
     public record Capture(
             Mode mode,
             String key,
             TextureTarget target,
             int frameId,
-            String summary
+            String summary,
+            int[] screenRegion
     ) {
+        public Capture(Mode mode, String key, TextureTarget target, int frameId, String summary) {
+            this(mode, key, target, frameId, summary, null);
+        }
+
         public boolean validForFrame(int frameId) {
             return this.target != null
                     && this.target.getColorTextureId() > 0
@@ -180,7 +189,7 @@ public final class PortalSkyCaptureManager {
                 terrainFov,
                 targetWidth,
                 targetHeight,
-                null, minecraft.options.getEffectiveRenderDistance()
+                null, minecraft.options.getEffectiveRenderDistance(), null
         );
     }
 
@@ -197,7 +206,8 @@ public final class PortalSkyCaptureManager {
             double terrainFov,
             int targetWidth,
             int targetHeight,
-            ResourceLocation diagnosticViewId, int renderDistanceChunks
+            ResourceLocation diagnosticViewId, int renderDistanceChunks,
+            int[] apertureRect
     ) {
         ClientLevel level = targetLevel;
         var mainTarget = minecraft.getMainRenderTarget();
@@ -210,6 +220,15 @@ public final class PortalSkyCaptureManager {
         }
         int captureWidth = targetWidth <= 0 ? mainTarget.width : targetWidth;
         int captureHeight = targetHeight <= 0 ? mainTarget.height : targetHeight;
+        // The capture is read back only through the view's stencil, which lies inside its aperture's screen
+        // rectangle. So only a region around that rectangle is drawn, into a target of the region's size, with the
+        // projection narrowed to it: each pixel gets exactly what the full-size capture had there.
+        int[] screenRegion = null;
+        if (apertureRect != null && captureWidth == mainTarget.width && captureHeight == mainTarget.height) {
+            screenRegion = captureRegion(apertureRect, captureWidth, captureHeight, this.targets.get(key));
+            captureWidth = screenRegion[2];
+            captureHeight = screenRegion[3];
+        }
 
         int framebufferBefore = GL30.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
         int readFramebufferBefore = GL30.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
@@ -256,6 +275,10 @@ public final class PortalSkyCaptureManager {
             Matrix4f projection = USE_TERRAIN_PROJECTION_FOR_SKY_CAPTURE && terrainProjection != null
                     ? new Matrix4f(terrainProjection)
                     : fallbackProjection;
+            if (screenRegion != null) {
+                projection = PortalApertureScreenBounds.cropToPixels(projection, screenRegion,
+                        mainTarget.width, mainTarget.height);
+            }
             Matrix4f frustum = new Matrix4f().rotation(new Quaternionf(cameraRotation).conjugate());
             Vec3 truePortalCameraPosition = camera.getPosition();
             cameraPositionBeforeCapture = truePortalCameraPosition;
@@ -392,7 +415,8 @@ public final class PortalSkyCaptureManager {
                     key,
                     target,
                     event.getRenderTick(),
-                    summary
+                    summary,
+                    screenRegion
             );
             if (diagnosticViewId != null && targetIsPhysicalLevel && cloudResult.succeeded()) {
                 PortalCloudTerrainFrameDiagnostics.recordCloudFrame(
@@ -922,6 +946,31 @@ public final class PortalSkyCaptureManager {
         if (target != null) target.destroyBuffers();
         this.captures.remove(key);
         this.debugCloudReferencePatterns.remove(key);
+    }
+
+    private static final int CAPTURE_REGION_STEP = 32;
+
+    /**
+     * The main-target region {x, y, width, height} to capture for an aperture rectangle: the rectangle grown to
+     * whole steps of {@link #CAPTURE_REGION_STEP} pixels, or to the target the key already has when that still fits
+     * and is not much larger, so the target is not reallocated every frame as the rectangle moves. Kept on screen.
+     */
+    private static int[] captureRegion(int[] rect, int mainWidth, int mainHeight, TextureTarget current) {
+        int width = Math.min(mainWidth, Math.max(CAPTURE_REGION_STEP, roundUp(rect[2], CAPTURE_REGION_STEP)));
+        int height = Math.min(mainHeight, Math.max(CAPTURE_REGION_STEP, roundUp(rect[3], CAPTURE_REGION_STEP)));
+        if (current != null && current.width >= width && current.height >= height
+                && current.width <= mainWidth && current.height <= mainHeight
+                && (long) current.width * current.height <= 4L * width * height) {
+            width = current.width;
+            height = current.height;
+        }
+        int x = Math.max(0, Math.min(rect[0], mainWidth - width));
+        int y = Math.max(0, Math.min(rect[1], mainHeight - height));
+        return new int[] {x, y, width, height};
+    }
+
+    private static int roundUp(int value, int step) {
+        return (value + step - 1) / step * step;
     }
 
     private TextureTarget getOrCreate(String key, int width, int height) {

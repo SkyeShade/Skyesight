@@ -43,8 +43,9 @@ public final class SecondarySceneRenderer {
                     case TERRAIN -> {
                         prepare(scene);
                         if (scene.visualWorld() != null) {
-                            scene.visualWorld().renderTerrain(frame.camera(), frame.frustum(), frame.modelViewMatrix(),
-                                    frame.projectionMatrix(), options.terrainRadius(), options.translucent());
+                            scene.visualWorld().renderTerrain(frame.camera(), frame.frustum(), frame.apertureFrustum(),
+                                    frame.apertureCullMatrix(), frame.modelViewMatrix(), frame.projectionMatrix(),
+                                    options.terrainRadius(), options.translucent());
                         } else {
                             terrainRendered = SecondarySodiumTerrainPass.render(frame, scene.context(), minecraft, partialTick);
                         }

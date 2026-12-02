@@ -58,7 +58,8 @@ final class PortalSecondaryVanillaTerrainRenderer {
             modelViewStack.identity();
             RenderSystem.applyModelViewMatrix();
 
-            bridge.skyesight$setupSecondaryTerrain(camera, frame.frustum(), minecraft.player.isSpectator());
+            bridge.skyesight$setupSecondaryTerrain(camera, frame.frustum(), frame.apertureFrustum(),
+                    frame.apertureCullMatrix(), minecraft.player.isSpectator());
             VanillaSecondaryViewState.BootstrapResult bootstrap = state.bootstrapLoadedChunks(
                     level,
                     cameraPosition,
